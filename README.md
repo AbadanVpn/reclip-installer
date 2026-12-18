@@ -274,6 +274,8 @@ docker exec reclip yt-dlp -v --no-playlist -j "https://www.youtube.com/watch?v=V
 
 در خروجی باید خط‌های مربوط به PO Token Provider (`bgutil`) و حل چالش با Deno دیده شود.
 
+**بعد از ویرایش دستی کانفیگ، تغییر اعمال نمی‌شود:** فایل `/opt/reclip-config/yt-dlp.conf` به‌صورت bind mount داخل کانتینر است و ویرایش با `sed -i` فایل را جایگزین می‌کند؛ کانتینر نسخه قدیمی را می‌بیند. بعد از ویرایش دستی، کانتینر را دوباره بسازید: `cd /opt/reclip && docker compose -f docker-compose.production.yml up -d --force-recreate reclip`
+
 **کانتینر بالا نمی‌آید:** `docker ps -a` و `docker logs reclip`؛ سلامت PO Provider: `docker logs reclip-bgutil-provider`
 
 **Nginx خطا می‌دهد:** `nginx -t` و بعد `systemctl reload nginx`

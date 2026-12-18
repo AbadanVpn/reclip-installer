@@ -179,7 +179,7 @@ class InstallerTest(unittest.TestCase):
 
         # yt-dlp config wired for every app call.
         self.assertIn("--js-runtimes deno:/usr/local/bin/deno", ytdlp_conf)
-        self.assertIn("player_client=mweb,tv,web_safari,android_vr", ytdlp_conf)
+        self.assertIn("player_client=default,tv_downgraded,web_embedded,mweb,android_vr", ytdlp_conf)
         self.assertIn("youtubepot-bgutilhttp:base_url=http://bgutil-provider:4416", ytdlp_conf)
         self.assertIn("--cookies /run/secrets/reclip/cookies.txt", ytdlp_conf)
         self.assertIn("--proxy socks5://user:secretpass@proxy.example.com:1080", ytdlp_conf)
