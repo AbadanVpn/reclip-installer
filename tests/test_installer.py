@@ -44,7 +44,11 @@ STUBS = {
               *State.Running*) echo "true" ;;
               *) echo "Image=reclip:production Memory=3221225472 NanoCPUs=1800000000 Pids=128" ;;
             esac ;;
-          exec) echo "deno 2.9.9"; echo "2026.12.01" ;;
+          exec)
+            case "$*" in
+              *cdn-cgi/trace*) echo "warp=on" ;;
+              *) echo "deno 2.9.9"; echo "2026.12.01" ;;
+            esac ;;
           images) : ;;
         esac
         exit 0
@@ -261,6 +265,35 @@ class InstallerTest(unittest.TestCase):
                 / "sites-available/reclip.example.com").read_text()
         self.assertIn("listen 443 ssl;", site)
         self.assertIn(str(live / "fullchain.pem"), site)
+
+    def test_warp_egress_internal_only_and_preserved(self):
+        self.install({"RECLIP_WARP": "1"})
+        compose = (self.app_dir / "docker-compose.production.yml").read_text()
+        conf = (self.config_dir / "yt-dlp.conf").read_text()
+        self.assertIn("--proxy socks5h://warp:1080", conf)
+        self.assertIn("warp:", compose)
+        self.assertIn("caomingjun/warp:", compose)
+        self.assertIn("NET_ADMIN", compose)
+        self.assertIn("reclip-warp-data:/var/lib/cloudflare-warp", compose)
+        self.assertNotIn("1080:1080", compose)  # never published
+        try:
+            import yaml
+        except ImportError:
+            yaml = None
+        if yaml:
+            parsed = yaml.safe_load(compose)
+            self.assertIn("warp", parsed["services"])
+            self.assertNotIn("ports", parsed["services"]["warp"])
+            self.assertIn("warp", parsed["services"]["reclip"]["depends_on"])
+        # Preserved on update without env, removed with RECLIP_WARP=0.
+        result = self.run_script("update.sh", "reclip.example.com")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("--proxy socks5h://warp:1080",
+                      (self.config_dir / "yt-dlp.conf").read_text())
+        self.install({"RECLIP_WARP": "0"})
+        self.assertNotIn("--proxy", (self.config_dir / "yt-dlp.conf").read_text())
+        self.assertNotIn("caomingjun/warp",
+                         (self.app_dir / "docker-compose.production.yml").read_text())
 
     def test_readme_claims_exist(self):
         readme = (REPO / "README.md").read_text()

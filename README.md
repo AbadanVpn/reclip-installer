@@ -14,7 +14,7 @@
 * پشتیبانی از Cloudflare (Real IP و Rate Limit بر اساس IP واقعی کاربر)
 * دانلود ویدئو (MP4) و صدا (MP3) با `yt-dlp` و تبدیل با FFmpeg
 * **آماده برای یوتیوب روی سرور:** Deno و `yt-dlp[default]` (اسکریپت‌های حل چالش EJS) داخل ایمیج، به‌همراه سرویس داخلی PO Token Provider
-* پشتیبانی اختیاری از **Cookies** و **Proxy** برای IPهایی که یوتیوب آن‌ها را ربات تشخیص می‌دهد
+* پشتیبانی اختیاری از **Cloudflare WARP**، **Cookies** و **Proxy** برای IPهایی که یوتیوب آن‌ها را ربات تشخیص می‌دهد
 * محدودیت واقعی دانلود همزمان (پیش‌فرض ۲) و محدودیت CPU/RAM/PIDs کانتینر
 * Endpoint سلامت واقعی `/health` با وضعیت دانلودها و نسخه yt-dlp
 * Rate Limit برای `/api/info`، `/api/download` و `/api/playlist`
@@ -84,7 +84,8 @@ sudo bash install.sh reclip.example.com admin@example.com
 
 1. **Deno + `yt-dlp[default]`** — yt-dlp جدید برای چالش‌های جاوااسکریپتی یوتیوب به JavaScript runtime و اسکریپت‌های EJS نیاز دارد؛ هر دو داخل ایمیج هستند و yt-dlp هنگام استارت کانتینر به‌روز می‌شود.
 2. **PO Token Provider** — سرویس داخلی `bgutil-ytdlp-pot-provider` (نسخه پین‌شده، هم‌نسخه با پلاگین داخل ایمیج) توکن Proof-of-Origin تولید می‌کند. این سرویس هیچ پورتی روی اینترنت یا هاست باز نمی‌کند و فقط از شبکه داخلی Docker در دسترس است.
-3. **Cookies یا Proxy (اختیاری)** — اگر IP سرور واقعاً فلگ شده باشد، PO Token به‌تنهایی تضمینی نیست و ممکن است باز هم کوکی یا IP تمیز لازم شود.
+3. **Cloudflare WARP (اختیاری، بدون کوکی)** — IP خروجی سرور عوض می‌شود و یوتیوب درخواست را از شبکه کلادفلر می‌بیند.
+4. **Cookies یا Proxy (اختیاری)** — اگر IP سرور واقعاً فلگ شده باشد و WARP هم جواب ندهد، کوکی یا IP تمیز لازم می‌شود.
 
 ### تست یوتیوب از IP سرور
 
@@ -94,6 +95,16 @@ sudo bash install.sh reclip.example.com admin@example.com
 sudo RECLIP_YOUTUBE_TEST_URL="https://www.youtube.com/watch?v=VIDEO_ID" \
   bash install.sh reclip.example.com
 ```
+
+### فعال‌کردن WARP (بدون کوکی)
+
+```bash
+sudo RECLIP_WARP=1 bash install.sh reclip.example.com
+```
+
+یک سرویس داخلی WARP کنار ReClip اجرا می‌شود و yt-dlp از راه پروکسی SOCKS5 داخلی آن (`socks5h://warp:1080`) به یوتیوب وصل می‌شود؛ پورت 1080 روی هاست یا اینترنت باز نمی‌شود. Installer بعد از بالا آمدن، فعال‌بودن WARP (`warp=on`) را بررسی می‌کند و تنظیم در آپدیت‌ها حفظ می‌شود؛ برای خاموش‌کردن: `RECLIP_WARP=0`. اگر هم‌زمان `RECLIP_PROXY` بدهید، پروکسی شما بر WARP مقدم است.
+
+> WARP رایگان محصول مصرف‌کننده کلادفلر است و استفاده سروری از آن تضمینی نیست؛ ممکن است کلادفلر محدودش کند یا یوتیوب بعداً IPهایش را فلگ کند. در آن صورت Cookies یا پروکسی مسکونی راه بعدی است.
 
 ### افزودن Cookies
 
@@ -171,7 +182,8 @@ curl https://reclip.example.com/health
   "deno_available": true,
   "po_token_provider_configured": true,
   "cookies_configured": false,
-  "proxy_configured": false
+  "proxy_configured": false,
+  "warp_configured": false
 }
 ```
 
@@ -254,7 +266,7 @@ Rate Limit پیش‌فرض: `/api/info` ‏۱۰ درخواست/دقیقه، `/ap
 
 ## عیب‌یابی
 
-**یوتیوب خطای Sign in می‌دهد:** بخش «یوتیوب» بالا را ببینید؛ اول با `RECLIP_YOUTUBE_TEST_URL` تست کنید، بعد Cookies یا Proxy اضافه کنید. لاگ کامل: `docker logs reclip` و برای دیدن جزئیات yt-dlp داخل کانتینر:
+**یوتیوب خطای Sign in می‌دهد:** بخش «یوتیوب» بالا را ببینید؛ اول با `RECLIP_YOUTUBE_TEST_URL` تست کنید، بعد `RECLIP_WARP=1` را فعال کنید و اگر جواب نداد Cookies یا Proxy اضافه کنید. لاگ کامل: `docker logs reclip` و برای دیدن جزئیات yt-dlp داخل کانتینر:
 
 ```bash
 docker exec reclip yt-dlp -v --no-playlist -j "https://www.youtube.com/watch?v=VIDEO_ID" >/dev/null

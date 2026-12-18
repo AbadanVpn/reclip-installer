@@ -69,12 +69,12 @@ if command -v docker >/dev/null 2>&1; then
     if [[ -f "${APP_DIR}/${COMPOSE_FILE}" ]]; then
         (cd "${APP_DIR}" && docker compose -f "${COMPOSE_FILE}" down -v --remove-orphans) || true
     fi
-    docker rm -f reclip reclip-bgutil-provider 2>/dev/null || true
-    docker volume rm reclip-downloads reclip-cache 2>/dev/null || true
+    docker rm -f reclip reclip-bgutil-provider reclip-warp reclip-warp-test 2>/dev/null || true
+    docker volume rm reclip-downloads reclip-cache reclip-warp-data 2>/dev/null || true
     docker image rm reclip:production 2>/dev/null || true
     # Provider image tag is pinned in the compose file; remove any tag present.
     docker images --format '{{.Repository}}:{{.Tag}}' \
-        | grep '^brainicism/bgutil-ytdlp-pot-provider:' \
+        | grep -E '^(brainicism/bgutil-ytdlp-pot-provider|caomingjun/warp):' \
         | while IFS= read -r img; do docker image rm "${img}" 2>/dev/null || true; done || true
 else
     log "Docker not found; skipping container/volume/image removal."

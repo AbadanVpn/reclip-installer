@@ -6,11 +6,14 @@
 #   * Deno JavaScript runtime + yt-dlp[default] (yt-dlp-ejs solver scripts)
 #   * a pinned, internal-only bgutil PO-token provider service
 #   * optional cookies.txt / proxy support for IPs YouTube flags as bots
+#   * optional internal Cloudflare WARP egress (RECLIP_WARP=1), which
+#     changes the exit IP YouTube sees without needing cookies
 #
 # Usage:
 #   sudo bash install.sh DOMAIN [EMAIL]
 #   sudo RECLIP_COOKIES_FILE=/root/cookies.txt bash install.sh DOMAIN
 #   sudo RECLIP_PROXY=socks5://user:pass@host:1080 bash install.sh DOMAIN
+#   sudo RECLIP_WARP=1 bash install.sh DOMAIN
 set -Eeuo pipefail
 
 APP_NAME="reclip"
@@ -29,6 +32,9 @@ TEST_MODE="${RECLIP_TEST_MODE:-0}"
 
 CONTAINER_NAME="reclip"
 POT_CONTAINER_NAME="reclip-bgutil-provider"
+WARP_CONTAINER_NAME="reclip-warp"
+WARP_IMAGE="caomingjun/warp:${RECLIP_WARP_IMAGE_TAG:-2026.7.1377.0-2.12.0}"
+WARP_PROXY="socks5h://warp:1080"
 IMAGE_NAME="reclip:production"
 PORT="8899"
 COMPOSE_FILE="docker-compose.production.yml"
@@ -86,6 +92,7 @@ if [[ -z "${DOMAIN}" ]]; then
     echo "Optional environment:"
     echo "  RECLIP_COOKIES_FILE=/root/cookies.txt   YouTube cookies (Netscape format)"
     echo "  RECLIP_PROXY=socks5://host:1080         Proxy for yt-dlp"
+    echo "  RECLIP_WARP=1                           Cloudflare WARP egress (no cookies needed)"
     echo "  RECLIP_MAX_CONCURRENT_DOWNLOADS=2"
     echo
     exit 1
@@ -138,6 +145,27 @@ fi
 if [[ -n "${PROXY}" ]]; then
     [[ "${PROXY}" =~ ^(https?|socks5h?)://[^[:space:]\'\"]+$ ]] \
         || die "Invalid RECLIP_PROXY (expected http://, https://, socks5:// or socks5h:// URL without spaces)."
+fi
+
+# Cloudflare WARP egress: an internal-only SOCKS5 service that changes the
+# exit IP YouTube sees. Preserved across updates like the proxy setting;
+# an explicit different proxy wins over WARP.
+WARP="${RECLIP_WARP:-}"
+if [[ -z "${WARP}" ]]; then
+    if [[ "${PROXY}" == "${WARP_PROXY}" ]]; then WARP="1"; else WARP="0"; fi
+fi
+[[ "${WARP}" == "0" || "${WARP}" == "1" ]] || die "RECLIP_WARP must be 0 or 1."
+[[ "${WARP_IMAGE}" =~ ^caomingjun/warp:[A-Za-z0-9._-]+$ ]] || die "Invalid RECLIP_WARP_IMAGE_TAG."
+if [[ "${WARP}" == "1" ]]; then
+    if [[ -z "${PROXY}" || "${PROXY}" == "${WARP_PROXY}" ]]; then
+        PROXY="${WARP_PROXY}"
+    else
+        warn "RECLIP_PROXY is set, so it overrides RECLIP_WARP; WARP service disabled."
+        WARP="0"
+    fi
+elif [[ "${PROXY}" == "${WARP_PROXY}" ]]; then
+    PROXY=""
+    log "WARP disabled; removing its proxy from the configuration."
 fi
 
 mkdir -p "${CONFIG_DIR}" "${SECRETS_DIR}"
@@ -462,6 +490,7 @@ if "/health" not in {rule.rule for rule in app.url_map.iter_rules()}:
             "po_token_provider_configured": bool(os.environ.get("RECLIP_POT_BASE_URL")),
             "cookies_configured": os.path.exists("/run/secrets/reclip/cookies.txt"),
             "proxy_configured": PROXY_CONFIGURED,
+            "warp_configured": os.environ.get("RECLIP_WARP_CONFIGURED", "0") == "1",
         })
 PYEOF
 
@@ -545,6 +574,42 @@ EOF
 
 PROXY_CONFIGURED="0"
 [[ -n "${PROXY}" ]] && PROXY_CONFIGURED="1"
+DEPENDS_ON="      - bgutil-provider"
+WARP_SERVICE=""
+WARP_VOLUME=""
+if [[ "${WARP}" == "1" ]]; then
+    DEPENDS_ON="      - bgutil-provider
+      - warp"
+    WARP_SERVICE="
+  # Cloudflare WARP egress: internal only, never published to the host.
+  # Publishing 1080 would turn this into an open proxy.
+  warp:
+    image: ${WARP_IMAGE}
+    container_name: ${WARP_CONTAINER_NAME}
+    expose:
+      - \"1080\"
+    environment:
+      WARP_SLEEP: \"2\"
+    cap_add:
+      - NET_ADMIN
+      - MKNOD
+      - AUDIT_WRITE
+    device_cgroup_rules:
+      - 'c 10:200 rwm'
+    sysctls:
+      - net.ipv6.conf.all.disable_ipv6=0
+    volumes:
+      - reclip-warp-data:/var/lib/cloudflare-warp
+    restart: unless-stopped
+    cpus: \"0.5\"
+    mem_limit: 512m
+    memswap_limit: 768m
+    pids_limit: 128
+"
+    WARP_VOLUME="
+  reclip-warp-data:
+    name: reclip-warp-data"
+fi
 
 log "Writing production docker compose file..."
 cat > "${APP_DIR}/${COMPOSE_FILE}" <<EOF
@@ -568,10 +633,11 @@ services:
       RECLIP_MAX_CONCURRENT_DOWNLOADS: "${MAX_CONCURRENT_DOWNLOADS}"
       RECLIP_ALLOW_PRIVATE_URLS: "${ALLOW_PRIVATE_URLS}"
       RECLIP_PROXY_CONFIGURED: "${PROXY_CONFIGURED}"
+      RECLIP_WARP_CONFIGURED: "${WARP}"
       RECLIP_POT_BASE_URL: "http://bgutil-provider:4416"
       RECLIP_POT_VERSION: "${POT_VERSION}"
     depends_on:
-      - bgutil-provider
+${DEPENDS_ON}
     restart: unless-stopped
     cpus: "${CPU_LIMIT}"
     mem_limit: ${MEMORY_LIMIT}
@@ -603,12 +669,12 @@ services:
     security_opt:
       - no-new-privileges:true
     init: true
-
+${WARP_SERVICE}
 volumes:
   reclip-downloads:
     name: reclip-downloads
   reclip-cache:
-    name: reclip-cache
+    name: reclip-cache${WARP_VOLUME}
 EOF
 
 # ------------------------------------------------------------------- containers
@@ -617,11 +683,15 @@ log "Building production Docker image (includes Deno and PO-token plugin)..."
 docker compose -f "${COMPOSE_FILE}" build --pull reclip
 log "Pulling PO-token provider image..."
 docker compose -f "${COMPOSE_FILE}" pull bgutil-provider
+if [[ "${WARP}" == "1" ]]; then
+    log "Pulling Cloudflare WARP image..."
+    docker compose -f "${COMPOSE_FILE}" pull warp
+fi
 
 if [[ -f "${COMPOSE_FILE}" ]]; then
     docker compose -f "${COMPOSE_FILE}" down --remove-orphans 2>/dev/null || true
 fi
-for old in "${CONTAINER_NAME}" "${POT_CONTAINER_NAME}"; do
+for old in "${CONTAINER_NAME}" "${POT_CONTAINER_NAME}" "${WARP_CONTAINER_NAME}" "reclip-warp-test"; do
     if docker ps -a --format '{{.Names}}' | grep -qx "${old}"; then
         log "Removing existing container: ${old}"
         docker rm -f "${old}" || true
@@ -657,6 +727,24 @@ if [[ "$(docker inspect -f '{{.State.Running}}' "${POT_CONTAINER_NAME}" 2>/dev/n
     die "PO-token provider container is not running; YouTube downloads would fail."
 fi
 log "PO-token provider is running (internal only)."
+if [[ "${WARP}" == "1" ]]; then
+    WARP_OK=0
+    for _ in $(seq 1 30); do
+        if docker exec "${CONTAINER_NAME}" curl -fsS --max-time 5 \
+                --socks5-hostname warp:1080 https://cloudflare.com/cdn-cgi/trace 2>/dev/null \
+                | grep -qE '^warp=(on|plus)$'; then
+            WARP_OK=1
+            break
+        fi
+        sleep 2
+    done
+    if [[ "${WARP_OK}" == "1" ]]; then
+        log "Cloudflare WARP egress is on (internal only)."
+    else
+        warn "Cloudflare WARP did not report warp=on; YouTube may still block this server."
+        docker logs --tail 50 "${WARP_CONTAINER_NAME}" || true
+    fi
+fi
 
 if [[ -n "${RECLIP_YOUTUBE_TEST_URL:-}" ]]; then
     log "Testing YouTube extraction from this server's IP..."
@@ -1011,6 +1099,7 @@ echo "  Deno ${DENO_VERSION} + yt-dlp[default] (EJS solver)"
 echo "  PO-token provider: bgutil ${POT_VERSION} (internal service)"
 echo "  Cookies: $([[ "${COOKIES_PRESENT}" == "true" ]] && echo configured || echo 'not configured')"
 echo "  Proxy:   $([[ -n "${PROXY}" ]] && echo configured || echo 'not configured')"
+echo "  WARP:    $([[ "${WARP}" == "1" ]] && echo 'enabled (internal egress)' || echo 'not enabled')"
 echo "  Force IPv4: ${FORCE_IPV4}"
 echo
 echo "Rate limits:"
@@ -1026,9 +1115,9 @@ echo "Installer log: ${LOG_FILE}"
 echo
 if [[ "${COOKIES_PRESENT}" != "true" && -z "${PROXY}" ]]; then
     echo "Note: if YouTube still answers 'Sign in to confirm you're not a bot',"
-    echo "this server IP is flagged. Re-run with cookies from a throwaway"
-    echo "account (RECLIP_COOKIES_FILE=/path/to/cookies.txt) or a proxy"
-    echo "(RECLIP_PROXY=socks5://host:1080). See README."
+    echo "this server IP is flagged. Re-run with RECLIP_WARP=1, cookies from a"
+    echo "throwaway account (RECLIP_COOKIES_FILE=/path/to/cookies.txt), or a"
+    echo "proxy (RECLIP_PROXY=socks5://host:1080). See README."
     echo
 fi
 echo "============================================================"
