@@ -1,1021 +1,289 @@
-# ReClip Installer 
+# ReClip Installer
 
-نصب، مدیریت، به‌روزرسانی و حذف خودکار **ReClip** روی سرورهای Ubuntu/Debian با Docker و Nginx.
+نصب، به‌روزرسانی و حذف **ReClip** روی سرور Ubuntu/Debian با Docker و Nginx، با یک دستور.
 
-این پروژه برای نصب سریع و Production-ready سرویس ReClip طراحی شده است؛ به‌طوری‌که کاربر بتواند تنها با یک دستور، کل سرویس را روی VPS راه‌اندازی کند.
+این Installer پروژه اصلی [averygan/reclip](https://github.com/averygan/reclip) را دریافت می‌کند و نسخه Production آن را راه‌اندازی می‌کند؛ فایل‌های پروژه اصلی دست‌نخورده می‌مانند تا آپدیت همیشه ممکن باشد.
 
 ---
 
-## ✨ امکانات
+## امکانات
 
-* نصب خودکار ReClip
-* نصب Docker و Docker Compose در صورت نیاز
-* نصب و تنظیم Nginx
-* اتصال دامنه به ReClip
-* پشتیبانی از HTTPS
-* پشتیبانی از Let's Encrypt
-* دریافت ویدئو با `yt-dlp`
-* تبدیل ویدئو به MP4
-* استخراج صدا به MP3
-* محدودیت همزمانی دانلودها
-* محدودیت CPU و RAM کانتینر
-* محدودیت تعداد Processها
-* پاک‌سازی خودکار فایل‌های قدیمی
-* محدودیت فضای دانلودها
-* Health Check
-* Rate Limit برای API
-* پشتیبانی از Cloudflare
-* Backup قبل از نصب مجدد
-* به‌روزرسانی ساده
-* Uninstall کامل
-* اجرای سرویس به‌صورت Docker container
+* نصب خودکار Docker و Docker Compose در صورت نیاز
+* نصب و تنظیم Nginx به‌عنوان Reverse Proxy
+* HTTPS با Let's Encrypt (با دادن ایمیل) یا گواهی موجود
+* پشتیبانی از Cloudflare (Real IP و Rate Limit بر اساس IP واقعی کاربر)
+* دانلود ویدئو (MP4) و صدا (MP3) با `yt-dlp` و تبدیل با FFmpeg
+* **آماده برای یوتیوب روی سرور:** Deno و `yt-dlp[default]` (اسکریپت‌های حل چالش EJS) داخل ایمیج، به‌همراه سرویس داخلی PO Token Provider
+* پشتیبانی اختیاری از **Cookies** و **Proxy** برای IPهایی که یوتیوب آن‌ها را ربات تشخیص می‌دهد
+* محدودیت واقعی دانلود همزمان (پیش‌فرض ۲) و محدودیت CPU/RAM/PIDs کانتینر
+* Endpoint سلامت واقعی `/health` با وضعیت دانلودها و نسخه yt-dlp
+* Rate Limit برای `/api/info`، `/api/download` و `/api/playlist`
+* مسدودکردن URLهایی که به آدرس‌های خصوصی/لوکال resolve می‌شوند (محافظت SSRF)
+* پاک‌سازی خودکار فایل‌های قدیمی و محدودیت فضای دانلودها
+* Backup قبل از نصب مجدد/آپدیت، آپدیت و حذف کامل با اسکریپت جدا
 * Restart خودکار بعد از reboot
 
 ---
 
-# 🖥️ مشخصات پیشنهادی سرور
+## مشخصات پیشنهادی سرور
 
-برای اجرای معمولی:
+| مورد | مقدار پیشنهادی |
+| --- | ---: |
+| CPU | 2 vCore |
+| RAM | 4 GB |
+| Storage | 50+ GB |
+| سیستم‌عامل | Ubuntu/Debian پشتیبانی‌شده توسط Docker |
+| Docker | در صورت نبود، توسط Installer نصب می‌شود |
+| Nginx | توسط Installer نصب می‌شود |
 
-| مورد       |            مقدار پیشنهادی |
-| ---------- | ------------------------: |
-| CPU        |                   2 vCore |
-| RAM        |                      4 GB |
-| Storage    |                    50+ GB |
-| سیستم‌عامل |        Ubuntu 24.04/26.04 |
-| Docker     |                    الزامی |
-| Nginx      | توسط Installer نصب می‌شود |
-
-برای سرورهای کوچک نیز امکان اجرا وجود دارد، اما تعداد دانلودهای همزمان باید پایین نگه داشته شود.
+محدودیت‌های پیش‌فرض کانتینر: CPU ‏1.8، RAM ‏3GB (Swap حداکثر 4GB)، ‏128 پروسه، ۲ دانلود همزمان. دانلودهای همزمان با `RECLIP_MAX_CONCURRENT_DOWNLOADS` قابل تغییر است.
 
 ---
 
-# 🌐 پیش‌نیاز دامنه
+## پیش‌نیاز دامنه
 
-قبل از نصب، دامنه را به IP سرور متصل کنید.
-
-مثلاً:
+قبل از نصب، دامنه را به IP سرور وصل کنید:
 
 ```text
-reclip.example.com
-        ↓
-      VPS IP
+reclip.example.com  →  VPS IP
 ```
 
-اگر از Cloudflare استفاده می‌کنید:
-
-```text
-DNS
- ↓
-A Record
- ↓
-reclip.example.com
- ↓
-SERVER_IP
-```
-
-توصیه می‌شود Proxy کلادفلر فعال باشد.
+با Cloudflare یک رکورد `A` بسازید؛ فعال‌بودن Proxy کلادفلر توصیه می‌شود.
 
 ---
 
-# 🚀 نصب سریع
-
-## نصب با یک دستور
-
-اگر فایل Installer را مستقیماً از GitHub اجرا می‌کنید:
+## نصب سریع
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/AbadanVpn/reclip-installer/main/install.sh | sudo bash -s -- reclip.example.com
+curl -fsSL https://raw.githubusercontent.com/AbadanVpn/reclip-installer/main/install.sh \
+  | sudo bash -s -- reclip.example.com
 ```
 
-به جای:
-
-```text
-reclip.example.com
-```
-
-دامنه خودتان را قرار دهید.
-
----
-
-# 🔐 نصب با Let's Encrypt
-
-اگر می‌خواهید Installer برای دامنه گواهی SSL دریافت کند:
+با Let's Encrypt (پارامتر دوم ایمیل Certbot است):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/AbadanVpn/reclip-installer/main/install.sh | sudo bash -s -- reclip.example.com admin@example.com
+curl -fsSL https://raw.githubusercontent.com/AbadanVpn/reclip-installer/main/install.sh \
+  | sudo bash -s -- reclip.example.com admin@example.com
 ```
 
-پارامتر دوم ایمیل Certbot است.
-
-مثلاً:
-
-```bash
-sudo bash install.sh reclip.example.com admin@example.com
-```
-
----
-
-# 📦 نصب از Repository
-
-روش دیگر:
+یا از Repository:
 
 ```bash
 git clone https://github.com/AbadanVpn/reclip-installer.git
 cd reclip-installer
-sudo bash install.sh reclip.example.com
-```
-
-با Let's Encrypt:
-
-```bash
 sudo bash install.sh reclip.example.com admin@example.com
 ```
 
----
-
-# 📁 ساختار پروژه
-
-```text
-reclip-installer/
-│
-├── install.sh
-├── update.sh
-├── uninstall.sh
-└── README.md
-```
-
-Installer بعد از اجرا پروژه ReClip را در مسیر زیر قرار می‌دهد:
-
-```text
-/opt/reclip
-```
+نصب مجدد روی همان سرور امن است: از تنظیمات فعلی Backup گرفته می‌شود، پروژه اصلی fast-forward می‌شود و Cookies/Proxy قبلی حفظ می‌شوند.
 
 ---
 
-# ⚙️ تنظیمات Production
+## یوتیوب و خطای «Sign in to confirm you're not a bot»
 
-نسخه Production دارای محدودیت‌های زیر است:
+این خطا یعنی یوتیوب IP سرور شما را ربات تشخیص داده است؛ بیشتر روی IP دیتاسنتر/VPS رخ می‌دهد و با آپدیت ساده yt-dlp حل نمی‌شود. Installer برای همین سه لایه دارد:
 
-```text
-CPU:
-1.8 vCPU
+1. **Deno + `yt-dlp[default]`** — yt-dlp جدید برای چالش‌های جاوااسکریپتی یوتیوب به JavaScript runtime و اسکریپت‌های EJS نیاز دارد؛ هر دو داخل ایمیج هستند و yt-dlp هنگام استارت کانتینر به‌روز می‌شود.
+2. **PO Token Provider** — سرویس داخلی `bgutil-ytdlp-pot-provider` (نسخه پین‌شده، هم‌نسخه با پلاگین داخل ایمیج) توکن Proof-of-Origin تولید می‌کند. این سرویس هیچ پورتی روی اینترنت یا هاست باز نمی‌کند و فقط از شبکه داخلی Docker در دسترس است.
+3. **Cookies یا Proxy (اختیاری)** — اگر IP سرور واقعاً فلگ شده باشد، PO Token به‌تنهایی تضمینی نیست و ممکن است باز هم کوکی یا IP تمیز لازم شود.
 
-RAM:
-3 GB
+### تست یوتیوب از IP سرور
 
-Maximum Swap:
-4 GB
-
-PIDs:
-128
-
-Concurrent Downloads:
-2
-```
-
-این تنظیمات برای VPS چهار گیگابایتی در نظر گرفته شده‌اند.
-
----
-
-# 💾 مدیریت فایل‌های دانلود
-
-فایل‌های دانلود شده در Docker Volume ذخیره می‌شوند:
-
-```text
-reclip-downloads
-```
-
-مسیر داخل کانتینر:
-
-```text
-/app/downloads
-```
-
----
-
-## محدودیت فضای دانلود
-
-به‌صورت پیش‌فرض:
-
-```text
-Maximum download storage:
-70 GB
-```
-
-حداقل فضای آزاد سیستم:
-
-```text
-10 GB
-```
-
-فایل‌هایی که بیشتر از:
-
-```text
-30 minutes
-```
-
-قدمت داشته باشند، به‌صورت خودکار حذف می‌شوند.
-
----
-
-# 🧹 پاک‌سازی دستی
-
-Installer اسکریپت زیر را ایجاد می‌کند:
+هنگام نصب می‌توانید تست استخراج یوتیوب را فعال کنید:
 
 ```bash
-/usr/local/bin/reclip-cleanup
+sudo RECLIP_YOUTUBE_TEST_URL="https://www.youtube.com/watch?v=VIDEO_ID" \
+  bash install.sh reclip.example.com
 ```
 
-برای اجرای دستی:
+### افزودن Cookies
+
+از یک **اکانت جداگانه و کم‌اهمیت** (نه اکانت اصلی؛ استفاده از اکانت با yt-dlp می‌تواند باعث محدودیت یا بن آن شود) کوکی‌ها را با فرمت Netscape (`cookies.txt`) خروجی بگیرید، روی سرور بگذارید و Installer را دوباره اجرا کنید:
 
 ```bash
-sudo /usr/local/bin/reclip-cleanup
+sudo RECLIP_COOKIES_FILE=/root/cookies.txt bash install.sh reclip.example.com
 ```
 
-پاک‌سازی خودکار نیز هر ۱۰ دقیقه اجرا می‌شود.
+کوکی در `/opt/reclip-secrets/cookies.txt` با دسترسی `600` نگهداری می‌شود؛ داخل ایمیج، Repository و Backupها کپی نمی‌شود. برای حذف کوکی: `RECLIP_REMOVE_COOKIES=1`. کوکی‌ها منقضی می‌شوند و هر چند وقت یک‌بار باید تازه شوند.
 
-Cron:
+### افزودن Proxy
 
-```text
-*/10 * * * *
+```bash
+sudo RECLIP_PROXY="socks5://user:pass@proxy.example.com:1080" \
+  bash install.sh reclip.example.com
 ```
+
+پروکسی `http`، `https`، `socks5` و `socks5h` پشتیبانی می‌شود. تنظیم پروکسی در `/opt/reclip-config/yt-dlp.conf` با دسترسی محدود ذخیره می‌شود و در آپدیت‌ها حفظ می‌شود؛ برای حذف آن `RECLIP_PROXY=` (خالی) بدهید.
+
+> نکته: اگر هر سه لایه هم جواب نداد، مشکل از اعتبار IP سرور است؛ راه مطمئن، پروکسی با IP مسکونی/تمیز یا سرور دیگری است.
 
 ---
 
-# 🔄 Update
-
-برای به‌روزرسانی ReClip:
+## به‌روزرسانی
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/AbadanVpn/reclip-installer/main/update.sh | sudo bash -s -- reclip.example.com
+curl -fsSL https://raw.githubusercontent.com/AbadanVpn/reclip-installer/main/update.sh \
+  | sudo bash -s -- reclip.example.com
 ```
 
-یا اگر Repository را clone کرده‌اید:
+یا از Repository: `sudo bash update.sh reclip.example.com`
 
-```bash
-cd reclip-installer
-sudo bash update.sh reclip.example.com
-```
+Update در عمل Installer را دوباره اجرا می‌کند: Backup، به‌روزرسانی پروژه اصلی، Build ایمیج تازه (yt-dlp/Deno/پلاگین PO Token)، ساخت دوباره کانتینرها و بررسی `/health`. Cookies و Proxy حفظ می‌شوند.
 
 ---
 
-## Update چه کاری انجام می‌دهد؟
+## حذف
 
-اسکریپت Update:
+```bash
+curl -fsSL https://raw.githubusercontent.com/AbadanVpn/reclip-installer/main/uninstall.sh \
+  | sudo bash -s -- reclip.example.com
+```
 
-1. وضعیت سرویس را بررسی می‌کند.
-2. از فایل‌های مهم Backup می‌گیرد.
-3. سورس پروژه را به‌روزرسانی می‌کند.
-4. Docker image جدید می‌سازد.
-5. کانتینر قبلی را متوقف می‌کند.
-6. کانتینر جدید را اجرا می‌کند.
-7. Health Check انجام می‌دهد.
-8. وضعیت نهایی را نمایش می‌دهد.
+حذف شامل کانتینرها، ایمیج‌ها، Volumeهای دانلود و کش (**فایل‌های دانلودشده پاک می‌شوند**)، پوشه برنامه و کانفیگ، سایت Nginx، اسکریپت پاک‌سازی و Cron آن است. قبل از حذف، تایپ‌کردن دامنه برای تأیید لازم است (`--yes` برای ردکردن تأیید).
+
+به‌صورت پیش‌فرض این‌ها **نگه داشته می‌شوند** و فقط با فلگ صریح پاک می‌شوند:
+
+| مورد | مسیر | فلگ حذف |
+| --- | --- | --- |
+| Backupها | `/opt/reclip-backups` | `--purge-backups` |
+| Cookies و اسرار | `/opt/reclip-secrets` | `--purge-secrets` |
+| گواهی Let's Encrypt | مدیریت‌شده با Certbot | `--purge-cert` |
 
 ---
 
-# 🔍 بررسی وضعیت
-
-مشاهده کانتینر:
+## بررسی وضعیت و سلامت
 
 ```bash
 docker ps
-```
-
-باید چیزی مشابه زیر ببینید:
-
-```text
-reclip:production
-reclip
-127.0.0.1:8899->8899/tcp
-```
-
----
-
-# 📊 مشاهده مصرف منابع
-
-```bash
-docker stats reclip
-```
-
----
-
-# 📜 مشاهده Log
-
-```bash
-docker logs -f reclip
-```
-
-یا:
-
-```bash
-docker logs --tail 100 reclip
-```
-
----
-
-# ❤️ Health Check
-
-ReClip دارای endpoint زیر است:
-
-```text
-/health
-```
-
-مثلاً:
-
-```bash
 curl http://127.0.0.1:8899/health
+curl https://reclip.example.com/health
 ```
 
-پاسخ موفق مشابه:
+پاسخ `/health` نمونه:
 
 ```json
 {
   "status": "ok",
   "service": "reclip",
-  "max_concurrent_downloads": 2
+  "max_concurrent_downloads": 2,
+  "active_downloads": 0,
+  "waiting_downloads": 0,
+  "yt_dlp_version": "2026.12.01",
+  "deno_available": true,
+  "po_token_provider_configured": true,
+  "cookies_configured": false,
+  "proxy_configured": false
 }
 ```
 
-از طریق دامنه نیز:
+لاگ و مصرف منابع:
 
 ```bash
-curl https://reclip.example.com/health
+docker logs -f reclip
+docker logs -f reclip-bgutil-provider
+docker stats reclip
 ```
 
----
-
-# 🔒 HTTPS
-
-Nginx به‌عنوان Reverse Proxy استفاده می‌شود.
-
-ساختار:
-
-```text
-User
-  │
-  ▼
-Cloudflare
-  │
-  ▼
-HTTPS
-  │
-  ▼
-Nginx :443
-  │
-  ▼
-127.0.0.1:8899
-  │
-  ▼
-Docker
-  │
-  ▼
-ReClip
-```
-
-Port سرویس ReClip مستقیماً روی اینترنت باز نمی‌شود.
-
-تنها:
-
-```text
-127.0.0.1:8899
-```
-
-استفاده می‌شود.
-
----
-
-# ☁️ Cloudflare
-
-ReClip با Cloudflare قابل استفاده است.
-
-DNS:
-
-```text
-A
-reclip.example.com
-SERVER_IP
-```
-
-در صورت استفاده از Proxy:
-
-```text
-Proxy: ON
-```
-
-Installer همچنین IP Rangeهای رسمی Cloudflare را برای Real IP در Nginx دریافت می‌کند.
-
----
-
-# 🛡️ Rate Limit
-
-برای جلوگیری از Abuse، APIها دارای محدودیت هستند.
-
-## `/api/info`
-
-حدود:
-
-```text
-10 requests/minute
-```
-
-با Burst محدود.
-
----
-
-## `/api/download`
-
-حدود:
-
-```text
-3 requests/minute
-```
-
-با Burst محدود.
-
----
-
-# 🎥 API
-
-## دریافت اطلاعات ویدئو
-
-```http
-POST /api/info
-```
-
-نمونه:
+Restart و Rebuild دستی (فایل Compose تولیدشده را مشخص کنید):
 
 ```bash
-curl -X POST \
-  -H "Content-Type: application/json" \
+cd /opt/reclip
+docker compose -f docker-compose.production.yml restart
+docker compose -f docker-compose.production.yml up -d --build --force-recreate
+```
+
+---
+
+## ساختار روی سرور
+
+```text
+/opt/reclip/                              پروژه اصلی + فایل‌های Production تولیدشده
+/opt/reclip/docker-compose.production.yml
+/opt/reclip/Dockerfile.production
+/opt/reclip/production_app.py             لایه Production (health، محدودیت دانلود، SSRF)
+/opt/reclip-config/yt-dlp.conf            کانفیگ yt-dlp (خارج از ایمیج و Repository)
+/opt/reclip-secrets/cookies.txt           کوکی‌ها (در صورت تنظیم)
+/opt/reclip-backups/                      Backupهای قبل از نصب/آپدیت
+/var/log/reclip-installer.log             لاگ Installer
+/usr/local/bin/reclip-cleanup             پاک‌سازی دستی
+/etc/nginx/sites-available/DOMAIN         سایت Nginx
+```
+
+Volumeها: `reclip-downloads` (فایل‌های دانلود، مسیر `/app/downloads` داخل کانتینر) و `reclip-cache` (کش yt-dlp/Deno).
+
+فایل‌های دانلودشده بعد از ۳۰ دقیقه پاک می‌شوند؛ سقف فضای دانلود ۷۰GB و حداقل فضای آزاد سیستم ۱۰GB است و پاک‌سازی هر ۱۰ دقیقه با Cron اجرا می‌شود. اجرای دستی: `sudo /usr/local/bin/reclip-cleanup`
+
+---
+
+## API
+
+```bash
+# اطلاعات ویدئو
+curl -X POST -H "Content-Type: application/json" \
   -d '{"url":"https://youtu.be/VIDEO_ID"}' \
   https://reclip.example.com/api/info
-```
 
----
+# شروع دانلود (format: video یا audio برای MP3)
+curl -X POST -H "Content-Type: application/json" \
+  -d '{"url":"https://youtu.be/VIDEO_ID","format":"video"}' \
+  https://reclip.example.com/api/download
 
-## دانلود
+# وضعیت و دریافت فایل
+curl https://reclip.example.com/api/status/JOB_ID
+curl -OJ https://reclip.example.com/api/file/JOB_ID
 
-```http
-POST /api/download
-```
-
-نمونه:
-
-```json
-{
-  "url": "https://youtu.be/VIDEO_ID",
-  "format": "video",
-  "format_id": "312",
-  "title": "Example Video"
-}
-```
-
----
-
-## بررسی وضعیت Job
-
-```http
-GET /api/status/JOB_ID
-```
-
-مثلاً:
-
-```bash
-curl https://reclip.example.com/api/status/68f4ae81f3
-```
-
-پاسخ:
-
-```json
-{
-  "status": "done",
-  "error": null,
-  "filename": "Example Video.mp4"
-}
-```
-
----
-
-## دریافت فایل
-
-```http
-GET /api/file/JOB_ID
-```
-
-مثلاً:
-
-```bash
-curl -OJ \
-  https://reclip.example.com/api/file/68f4ae81f3
-```
-
----
-
-# 🎵 MP3
-
-برای استخراج صدا:
-
-```json
-{
-  "url": "https://youtu.be/VIDEO_ID",
-  "format": "audio"
-}
-```
-
-خروجی:
-
-```text
-MP3
-```
-
----
-
-# 📋 Playlist
-
-Endpoint:
-
-```http
-POST /api/playlist
-```
-
-نمونه:
-
-```bash
-curl -X POST \
-  -H "Content-Type: application/json" \
+# پلی‌لیست
+curl -X POST -H "Content-Type: application/json" \
   -d '{"url":"PLAYLIST_URL"}' \
   https://reclip.example.com/api/playlist
 ```
 
----
-
-# 🐳 Docker
-
-مشاهده image:
-
-```bash
-docker images | grep reclip
-```
-
-مشاهده کانتینر:
-
-```bash
-docker ps -a --filter name=reclip
-```
-
-Restart:
-
-```bash
-docker restart reclip
-```
+Rate Limit پیش‌فرض: `/api/info` ‏۱۰ درخواست/دقیقه، `/api/download` ‏۳/دقیقه، `/api/playlist` ‏۵/دقیقه (با Burst محدود).
 
 ---
 
-# 🔁 Restart سرویس
+## امنیت
 
-```bash
-cd /opt/reclip
-docker compose restart
-```
-
-یا:
-
-```bash
-docker restart reclip
-```
+* سرویس ReClip فقط روی `127.0.0.1:8899` گوش می‌دهد و از بیرون فقط از راه Nginx/HTTPS در دسترس است.
+* سرویس PO Token Provider هیچ پورتی روی هاست باز نمی‌کند.
+* کانتینر با کاربر غیرروت `reclip`، ‏`no-new-privileges` و حذف همه Capabilityها اجرا می‌شود.
+* URLهایی که به IP خصوصی/لوکال resolve شوند رد می‌شوند؛ برای استفاده داخلی آگاهانه: `RECLIP_ALLOW_PRIVATE_URLS=1`.
+* **احراز هویت داخلی وجود ندارد:** هرکسی که دامنه را بداند می‌تواند از سرویس استفاده کند. برای استفاده شخصی، دامنه را پشت Cloudflare Access یا محدودیت IP بگذارید و لینک را عمومی منتشر نکنید.
+* کوکی یوتیوب را هرگز داخل Repository یا ایمیج نگذارید؛ فقط با `RECLIP_COOKIES_FILE` به Installer بدهید و از اکانت کم‌اهمیت استفاده کنید.
 
 ---
 
-# 🛠️ Rebuild
+## عیب‌یابی
 
-برای Build مجدد:
+**یوتیوب خطای Sign in می‌دهد:** بخش «یوتیوب» بالا را ببینید؛ اول با `RECLIP_YOUTUBE_TEST_URL` تست کنید، بعد Cookies یا Proxy اضافه کنید. لاگ کامل: `docker logs reclip` و برای دیدن جزئیات yt-dlp داخل کانتینر:
 
 ```bash
-cd /opt/reclip
-docker compose build --pull
-docker compose up -d --force-recreate
+docker exec reclip yt-dlp -v --no-playlist -j "https://www.youtube.com/watch?v=VIDEO_ID" >/dev/null
 ```
+
+در خروجی باید خط‌های مربوط به PO Token Provider (`bgutil`) و حل چالش با Deno دیده شود.
+
+**کانتینر بالا نمی‌آید:** `docker ps -a` و `docker logs reclip`؛ سلامت PO Provider: `docker logs reclip-bgutil-provider`
+
+**Nginx خطا می‌دهد:** `nginx -t` و بعد `systemctl reload nginx`
+
+**پورت:** `ss -lntp | grep 8899` باید `127.0.0.1:8899` باشد.
+
+**دامنه:** `curl -I https://reclip.example.com` — با Cloudflare معمولاً `HTTP/2 200` و `server: cloudflare` می‌بینید.
 
 ---
 
-# 🗃️ Backup
+## تست‌های Repository
 
-Installer قبل از تغییرات مهم Backup ایجاد می‌کند.
-
-مسیر:
-
-```text
-/opt/reclip-backups
+```bash
+python3 -m unittest discover -s tests -v
 ```
 
-مثال:
-
-```text
-/opt/reclip-backups/
-└── reclip-20260901-120000/
-```
+تست‌ها Installer/Update/Uninstall را با دستورهای شبیه‌سازی‌شده (Docker، Nginx، apt و…) در پوشه موقت اجرا می‌کنند و فایل‌های تولیدشده، کانفیگ yt-dlp، حفظ Cookies/Proxy، محدودیت دانلود همزمان و محافظ SSRF را بررسی می‌کنند؛ به سرور واقعی دست نمی‌زنند.
 
 ---
 
-# 🗑️ Uninstall
+## License و مسئولیت استفاده
 
-برای حذف کامل:
+این Installer مطابق License پروژه اصلی ReClip منتشر می‌شود؛ قبل از استفاده تجاری شرایط License پروژه اصلی و وابستگی‌هایش را بررسی کنید. کاربر مسئول قانونی‌بودن محتوای دانلودشده و رعایت قوانین سرویس‌های شخص ثالث و کپی‌رایت است.
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/AbadanVpn/reclip-installer/main/uninstall.sh | sudo bash -s -- reclip.example.com
-```
-
-یا:
-
-```bash
-cd reclip-installer
-sudo bash uninstall.sh reclip.example.com
-```
-
----
-
-# ⚠️ توجه مهم درباره Uninstall
-
-قبل از حذف، اسکریپت باید سرویس را متوقف کرده و منابع ReClip را حذف کند.
-
-موارد مربوط به ReClip شامل:
-
-```text
-Docker container
-Docker image
-Docker volume
-Nginx configuration
-Cleanup script
-Cron job
-Application directory
-```
-
-حذف می‌شوند.
-
----
-
-# ⚠️ حذف Volume
-
-Volume دانلودها شامل فایل‌های دانلود شده است.
-
-در صورت حذف Volume:
-
-```text
-reclip-downloads
-```
-
-تمام فایل‌های دانلود شده نیز حذف خواهند شد.
-
-بنابراین قبل از Uninstall در صورت نیاز Backup بگیرید.
-
----
-
-# 🔐 امنیت
-
-ReClip نباید با دسترسی root داخل کانتینر اجرا شود.
-
-Container با user زیر اجرا می‌شود:
-
-```text
-reclip
-```
-
-همچنین:
-
-```text
-no-new-privileges
-```
-
-فعال است.
-
----
-
-# 🚦 محدودیت دانلود همزمان
-
-پیش‌فرض:
-
-```text
-2 دانلود همزمان
-```
-
-این مقدار برای VPS دارای:
-
-```text
-4 GB RAM
-2 vCPU
-```
-
-مناسب است.
-
-افزایش آن ممکن است مصرف CPU/RAM و پهنای باند را بالا ببرد.
-
----
-
-# 🧪 تست بعد از نصب
-
-بعد از نصب ابتدا:
-
-```bash
-docker ps
-```
-
-سپس:
-
-```bash
-curl http://127.0.0.1:8899/health
-```
-
-بعد:
-
-```bash
-curl -I https://reclip.example.com
-```
-
-و در نهایت سایت را در مرورگر باز کنید:
-
-```text
-https://reclip.example.com
-```
-
----
-
-# 🩺 عیب‌یابی
-
-## Container اجرا نمی‌شود
-
-```bash
-docker ps -a
-```
-
-سپس:
-
-```bash
-docker logs reclip
-```
-
----
-
-## بررسی Nginx
-
-```bash
-nginx -t
-```
-
-اگر موفق باشد:
-
-```text
-syntax is ok
-test is successful
-```
-
-سپس:
-
-```bash
-systemctl reload nginx
-```
-
----
-
-## بررسی Port
-
-```bash
-ss -lntp | grep 8899
-```
-
-باید سرویس روی:
-
-```text
-127.0.0.1:8899
-```
-
-باشد.
-
----
-
-## بررسی دامنه
-
-```bash
-curl -I https://reclip.example.com
-```
-
-اگر Cloudflare فعال باشد معمولاً:
-
-```text
-HTTP/2 200
-server: cloudflare
-```
-
-مشاهده می‌شود.
-
----
-
-# 📋 فایل‌های مهم روی سرور
-
-```text
-/opt/reclip/
-```
-
-Application:
-
-```text
-/opt/reclip/app.py
-```
-
-Dockerfile:
-
-```text
-/opt/reclip/Dockerfile
-```
-
-Compose:
-
-```text
-/opt/reclip/docker-compose.yml
-```
-
-Template:
-
-```text
-/opt/reclip/templates/
-```
-
-Static:
-
-```text
-/opt/reclip/static/
-```
-
-Installer Log:
-
-```text
-/var/log/reclip-installer.log
-```
-
-Cleanup:
-
-```text
-/usr/local/bin/reclip-cleanup
-```
-
-Nginx:
-
-```text
-/etc/nginx/sites-available/DOMAIN
-```
-
----
-
-# 📌 نکته درباره Git
-
-Installer پروژه اصلی ReClip را از Repository مشخص‌شده دریافت می‌کند و فایل‌های Production موردنیاز را روی سرور تنظیم می‌کند.
-
-Repository Installer:
-
-**AbadanVpn/reclip-installer**
-
----
-
-# 🔄 چرخه مدیریت
-
-ساختار پیشنهادی استفاده:
-
-```text
-INSTALL
-   │
-   ▼
-install.sh
-   │
-   ▼
-Production
-   │
-   ├── docker
-   ├── nginx
-   ├── ssl
-   ├── cleanup
-   └── health
-   │
-   ▼
-UPDATE
-   │
-   ▼
-update.sh
-   │
-   ▼
-Backup → Build → Deploy → Health Check
-   │
-   ▼
-Production
-```
-
-برای حذف:
-
-```text
-Production
-   │
-   ▼
-uninstall.sh
-   │
-   ▼
-Cleanup
-```
-
----
-
-# ⚡ خلاصه دستورات
-
-### Install
-
-```bash
-sudo bash install.sh reclip.example.com
-```
-
-### Install + SSL
-
-```bash
-sudo bash install.sh reclip.example.com admin@example.com
-```
-
-### Update
-
-```bash
-sudo bash update.sh reclip.example.com
-```
-
-### Uninstall
-
-```bash
-sudo bash uninstall.sh reclip.example.com
-```
-
-### Logs
-
-```bash
-docker logs -f reclip
-```
-
-### Stats
-
-```bash
-docker stats reclip
-```
-
-### Restart
-
-```bash
-docker restart reclip
-```
-
-### Health
-
-```bash
-curl http://127.0.0.1:8899/health
-```
-
-### Nginx test
-
-```bash
-nginx -t
-```
-
-### Cleanup
-
-```bash
-sudo /usr/local/bin/reclip-cleanup
-```
-
----
-
-# 📄 License
-
-این Repository مطابق License پروژه و فایل `LICENSE` موجود در Repository اصلی منتشر می‌شود.
-
-قبل از استفاده تجاری، شرایط License پروژه اصلی ReClip و وابستگی‌های آن را بررسی کنید.
-
----
-
-# ⚠️ مسئولیت استفاده
-
-این Installer صرفاً ابزار نصب و مدیریت سرویس ReClip است.
-
-کاربر مسئول اطمینان از قانونی بودن محتوایی است که از طریق سرویس دانلود می‌کند و باید قوانین سرویس‌های شخص ثالث، قوانین کپی‌رایت و قوانین محل استفاده را رعایت کند.
-
----
-
-# 👤 Maintainer
-
-**AbadanVpn**
-
-Repository:
-
-```text
-AbadanVpn/reclip-installer
-```
-
-هدف پروژه:
-
-```text
-One-command production deployment for ReClip
-```
+**Maintainer:** AbadanVpn — هدف: نصب Production سرویس ReClip با یک دستور.
