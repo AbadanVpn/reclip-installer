@@ -2,6 +2,8 @@
 
 [فارسی](README.md) | **English**
 
+![ReClip user interface](assets/banner-en.png)
+
 Install, update and remove **ReClip** on an Ubuntu/Debian server with Docker and Nginx, with a single command.
 
 This installer fetches the upstream project [averygan/reclip](https://github.com/averygan/reclip) and runs a production setup of it; upstream files are left untouched so updating always works.
