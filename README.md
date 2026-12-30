@@ -2,7 +2,7 @@
 
 **فارسی** | [English](README.en.md)
 
-![رابط کاربری ReClip](assets/banner-fa.png)
+![رابط کاربری ReClip](assets/banner-fa.png?v=e96d879)
 
 نصب، به‌روزرسانی و حذف **ReClip** روی سرور Ubuntu/Debian با Docker و Nginx، با یک دستور.
 

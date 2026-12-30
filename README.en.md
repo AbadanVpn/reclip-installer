@@ -2,7 +2,7 @@
 
 [فارسی](README.md) | **English**
 
-![ReClip user interface](assets/banner-en.png)
+![ReClip user interface](assets/banner-en.png?v=e96d879)
 
 Install, update and remove **ReClip** on an Ubuntu/Debian server with Docker and Nginx, with a single command.
 
