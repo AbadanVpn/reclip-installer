@@ -464,6 +464,27 @@ def _url_is_blocked(url):
 @app.before_request
 def _production_guard():
     _prune_jobs()
+    if request.method == "GET" and request.path.startswith("/api/status/"):
+        job_id = request.path.rsplit("/", 1)[-1]
+        job = _reclip.jobs.get(job_id)
+        if job:
+            downloaded = 0
+            try:
+                for name in os.listdir(_reclip.DOWNLOAD_DIR):
+                    if name.startswith(job_id + "."):
+                        try:
+                            downloaded += os.path.getsize(
+                                os.path.join(_reclip.DOWNLOAD_DIR, name))
+                        except OSError:
+                            pass
+            except OSError:
+                pass
+            return jsonify({
+                "status": job.get("status"),
+                "error": job.get("error"),
+                "filename": job.get("filename"),
+                "downloaded_bytes": downloaded,
+            })
     if request.method == "POST" and request.path in ("/api/info", "/api/download", "/api/playlist"):
         if ALLOW_PRIVATE_URLS:
             return None
