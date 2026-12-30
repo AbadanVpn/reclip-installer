@@ -104,7 +104,7 @@ sudo RECLIP_YOUTUBE_TEST_URL="https://www.youtube.com/watch?v=VIDEO_ID" \
 sudo RECLIP_WARP=1 bash install.sh reclip.example.com
 ```
 
-An internal WARP service runs next to ReClip and yt-dlp reaches YouTube through its internal SOCKS5 proxy (`socks5h://warp:1080`); port 1080 is not published on the host or the internet. After startup the installer verifies WARP is on (`warp=on`), and the setting is preserved across updates; to turn it off use `RECLIP_WARP=0`. If you also pass `RECLIP_PROXY`, your proxy takes precedence over WARP. A watchdog (`reclip-warp-watchdog`) checks WARP egress every 5 minutes and restarts the WARP container if its daemon has hung (at most once per 10 minutes).
+An internal WARP service runs next to ReClip and yt-dlp reaches YouTube through its internal SOCKS5 proxy (`socks5h://warp:1080`); port 1080 is not published on the host or the internet. After startup the installer verifies WARP is on (`warp=on`), and the setting is preserved across updates; to turn it off use `RECLIP_WARP=0`. A custom multilingual UI (16 languages with country flags) is enabled by default; set `RECLIP_CUSTOM_UI=0` to keep the upstream UI. If you also pass `RECLIP_PROXY`, your proxy takes precedence over WARP. A watchdog (`reclip-warp-watchdog`) checks WARP egress every 5 minutes and restarts the WARP container if its daemon has hung (at most once per 10 minutes).
 
 > Free WARP is a Cloudflare consumer product and server-side use is not guaranteed; Cloudflare may limit it or YouTube may flag its IPs later. In that case cookies or a residential proxy are the next step.
 

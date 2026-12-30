@@ -306,6 +306,18 @@ class InstallerTest(unittest.TestCase):
         self.assertNotIn("reclip-warp-watchdog",
                          Path(self.env["RECLIP_CRON_FILE"]).read_text())
 
+    def test_custom_ui_mounted_and_can_be_disabled(self):
+        self.install()
+        compose = (self.app_dir / "docker-compose.production.yml").read_text()
+        self.assertIn("ui-index.html:/app/templates/index.html:ro", compose)
+        ui = (self.config_dir / "ui-index.html").read_text()
+        self.assertIn("AbadanVpn", ui)
+        self.assertIn("/api/info", ui)
+        self.assertIn("/api/download", ui)
+        self.install({"RECLIP_CUSTOM_UI": "0"})
+        compose = (self.app_dir / "docker-compose.production.yml").read_text()
+        self.assertNotIn("ui-index.html", compose)
+
     def test_readme_claims_exist(self):
         readme = (REPO / "README.md").read_text()
         for script in ("install.sh", "update.sh", "uninstall.sh"):

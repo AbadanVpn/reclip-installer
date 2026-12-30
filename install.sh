@@ -95,6 +95,7 @@ if [[ -z "${DOMAIN}" ]]; then
     echo "  RECLIP_PROXY=socks5://host:1080         Proxy for yt-dlp"
     echo "  RECLIP_WARP=1                           Cloudflare WARP egress (no cookies needed)"
     echo "  RECLIP_MAX_CONCURRENT_DOWNLOADS=2"
+    echo "  RECLIP_CUSTOM_UI=0                      Keep the upstream UI instead of the custom one"
     echo
     exit 1
 fi
@@ -168,6 +169,9 @@ elif [[ "${PROXY}" == "${WARP_PROXY}" ]]; then
     PROXY=""
     log "WARP disabled; removing its proxy from the configuration."
 fi
+
+CUSTOM_UI="${RECLIP_CUSTOM_UI:-1}"
+[[ "${CUSTOM_UI}" == "0" || "${CUSTOM_UI}" == "1" ]] || die "RECLIP_CUSTOM_UI must be 0 or 1."
 
 mkdir -p "${CONFIG_DIR}" "${SECRETS_DIR}"
 chmod 0750 "${CONFIG_DIR}" || true
@@ -575,6 +579,26 @@ EOF
 
 PROXY_CONFIGURED="0"
 [[ -n "${PROXY}" ]] && PROXY_CONFIGURED="1"
+# Custom UI: a single self-contained template (16 languages, embedded
+# font and flags) mounted over the upstream index.html. Upstream files
+# stay untouched; RECLIP_CUSTOM_UI=0 keeps the original UI.
+UI_VOLUME=""
+if [[ "${CUSTOM_UI}" == "1" ]]; then
+    SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || echo .)"
+    if [[ -f "${SCRIPT_DIR}/ui/index.html" ]]; then
+        cp "${SCRIPT_DIR}/ui/index.html" "${CONFIG_DIR}/ui-index.html"
+    else
+        curl -fsSL "https://raw.githubusercontent.com/AbadanVpn/reclip-installer/main/ui/index.html" \
+            -o "${CONFIG_DIR}/ui-index.html" \
+            || die "Could not download the custom UI template."
+    fi
+    grep -q "AbadanVpn" "${CONFIG_DIR}/ui-index.html" || die "Custom UI template looks invalid."
+    chmod 0644 "${CONFIG_DIR}/ui-index.html" || true
+    UI_VOLUME="
+      - ${CONFIG_DIR}/ui-index.html:/app/templates/index.html:ro"
+    log "Custom UI enabled (RECLIP_CUSTOM_UI=0 keeps the upstream UI)."
+fi
+
 DEPENDS_ON="      - bgutil-provider"
 WARP_SERVICE=""
 WARP_VOLUME=""
@@ -629,7 +653,7 @@ services:
       - reclip-downloads:/app/downloads
       - reclip-cache:/home/reclip/.cache
       - ${CONFIG_DIR}/yt-dlp.conf:/home/reclip/.config/yt-dlp/config:ro
-      - ${SECRETS_DIR}:/run/secrets/reclip
+      - ${SECRETS_DIR}:/run/secrets/reclip${UI_VOLUME}
     environment:
       RECLIP_MAX_CONCURRENT_DOWNLOADS: "${MAX_CONCURRENT_DOWNLOADS}"
       RECLIP_ALLOW_PRIVATE_URLS: "${ALLOW_PRIVATE_URLS}"
