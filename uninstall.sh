@@ -38,6 +38,7 @@ BACKUP_DIR="${RECLIP_BACKUP_DIR:-/opt/reclip-backups}"
 NGINX_DIR="${RECLIP_NGINX_DIR:-/etc/nginx}"
 CLEANUP_BIN="${RECLIP_CLEANUP_BIN:-/usr/local/bin/reclip-cleanup}"
 CRON_FILE="${RECLIP_CRON_FILE:-/etc/cron.d/reclip-cleanup}"
+WATCHDOG_BIN="${RECLIP_WATCHDOG_BIN:-/usr/local/bin/reclip-warp-watchdog}"
 COMPOSE_FILE="docker-compose.production.yml"
 
 die() { printf '[ERROR] %s\n' "$*" >&2; exit 1; }
@@ -106,7 +107,7 @@ if command -v nginx >/dev/null 2>&1; then
     fi
 fi
 
-rm -f "${CLEANUP_BIN}" "${CRON_FILE}"
+rm -f "${CLEANUP_BIN}" "${WATCHDOG_BIN}" "${CRON_FILE}"
 rm -rf "${APP_DIR}" "${CONFIG_DIR}"
 
 if [[ "${PURGE_SECRETS}" == "1" ]]; then

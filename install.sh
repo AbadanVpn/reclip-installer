@@ -27,6 +27,7 @@ LETSENCRYPT_DIR="${RECLIP_LETSENCRYPT_DIR:-/etc/letsencrypt}"
 WWW_DIR="${RECLIP_WWW_DIR:-/var/www/html}"
 CLEANUP_BIN="${RECLIP_CLEANUP_BIN:-/usr/local/bin/reclip-cleanup}"
 CRON_FILE="${RECLIP_CRON_FILE:-/etc/cron.d/reclip-cleanup}"
+WATCHDOG_BIN="${RECLIP_WATCHDOG_BIN:-/usr/local/bin/reclip-warp-watchdog}"
 REPO_URL="${RECLIP_REPO:-https://github.com/averygan/reclip.git}"
 TEST_MODE="${RECLIP_TEST_MODE:-0}"
 
@@ -1046,11 +1047,50 @@ if total > max_bytes or free < min_free_bytes:
 EOF
 chmod 0755 "${CLEANUP_BIN}"
 
+# WARP watchdog: the WARP daemon can hang after days of uptime while the
+# container stays "running" (unhealthy, internal DNS dead), which breaks
+# every download with Host unreachable. Check egress functionally every
+# 5 minutes and restart the WARP container if it is broken, at most once
+# per 10 minutes so a persistent outage does not cause a restart loop.
+WATCHDOG_CRON=""
+if [[ "${WARP}" == "1" ]]; then
+    mkdir -p "$(dirname "${WATCHDOG_BIN}")"
+    cat > "${WATCHDOG_BIN}" <<'WATCHDOG_EOF'
+#!/usr/bin/env bash
+set -uo pipefail
+
+STATE_FILE="/run/reclip-warp-watchdog.last-restart"
+COOLDOWN_SECONDS=600
+
+now="$(date +%s)"
+last="$(cat "${STATE_FILE}" 2>/dev/null || echo 0)"
+[[ "${last}" =~ ^[0-9]+$ ]] || last=0
+if (( now - last < COOLDOWN_SECONDS )); then
+    exit 0
+fi
+
+if docker exec reclip curl -fsS --max-time 10 \
+        --socks5-hostname warp:1080 https://cloudflare.com/cdn-cgi/trace 2>/dev/null \
+        | grep -q '^warp=\(on\|plus\)'; then
+    exit 0
+fi
+
+echo "${now}" > "${STATE_FILE}" 2>/dev/null || true
+logger -t reclip-warp-watchdog "WARP egress check failed; restarting reclip-warp" 2>/dev/null || true
+docker restart reclip-warp >/dev/null 2>&1 || true
+WATCHDOG_EOF
+    chmod 0755 "${WATCHDOG_BIN}"
+    WATCHDOG_CRON="*/5 * * * * root ${WATCHDOG_BIN} >/dev/null 2>&1"
+else
+    rm -f "${WATCHDOG_BIN}"
+fi
+
 cat > "${CRON_FILE}" <<EOF
 SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 */10 * * * * root ${CLEANUP_BIN} >/dev/null 2>&1
+${WATCHDOG_CRON}
 EOF
 chmod 0644 "${CRON_FILE}"
 systemctl enable --now cron

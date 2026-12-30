@@ -113,6 +113,7 @@ class InstallerTest(unittest.TestCase):
             "RECLIP_WWW_DIR": str(self.tmp / "www"),
             "RECLIP_CLEANUP_BIN": str(self.tmp / "bin/reclip-cleanup"),
             "RECLIP_CRON_FILE": str(self.tmp / "cron.d/reclip-cleanup"),
+            "RECLIP_WATCHDOG_BIN": str(self.tmp / "bin/reclip-warp-watchdog"),
             "RECLIP_FORCE_IPV4": "1",
             "RECLIP_LETSENCRYPT_DIR": str(self.tmp / "letsencrypt"),
         }
@@ -276,6 +277,12 @@ class InstallerTest(unittest.TestCase):
         self.assertIn("NET_ADMIN", compose)
         self.assertIn("reclip-warp-data:/var/lib/cloudflare-warp", compose)
         self.assertNotIn("1080:1080", compose)  # never published
+        # Watchdog installed and scheduled while WARP is on.
+        watchdog = Path(self.env["RECLIP_WATCHDOG_BIN"])
+        self.assertTrue(watchdog.exists())
+        self.assertIn("docker restart reclip-warp", watchdog.read_text())
+        self.assertIn("reclip-warp-watchdog",
+                      Path(self.env["RECLIP_CRON_FILE"]).read_text())
         try:
             import yaml
         except ImportError:
@@ -294,6 +301,10 @@ class InstallerTest(unittest.TestCase):
         self.assertNotIn("--proxy", (self.config_dir / "yt-dlp.conf").read_text())
         self.assertNotIn("caomingjun/warp",
                          (self.app_dir / "docker-compose.production.yml").read_text())
+        # Watchdog removed when WARP is disabled.
+        self.assertFalse(Path(self.env["RECLIP_WATCHDOG_BIN"]).exists())
+        self.assertNotIn("reclip-warp-watchdog",
+                         Path(self.env["RECLIP_CRON_FILE"]).read_text())
 
     def test_readme_claims_exist(self):
         readme = (REPO / "README.md").read_text()
