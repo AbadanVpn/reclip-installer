@@ -37,43 +37,49 @@ This installer fetches upstream [averygan/reclip](https://github.com/averygan/re
 
 ---
 
-## Features
+## 📑 Contents
 
-* Automatic installation of Docker and Docker Compose if needed
-* Nginx installed and configured as a reverse proxy
-* HTTPS with Let's Encrypt (by passing an email) or an existing certificate
-* Cloudflare support (real IP detection and rate limiting by the visitor's real IP)
-* Video (MP4) and audio (MP3) downloads with `yt-dlp`, converted with FFmpeg
-* **Playlists:** cover, title and duration per video, multi-select and batch download (video or audio-only)
-* Custom 16-language UI with country flags and full RTL/LTR support
-* **YouTube-ready on a server:** Deno and `yt-dlp[default]` (EJS challenge-solver scripts) inside the image, plus an internal PO token provider service
-* Optional **Cloudflare WARP**, **cookies** and **proxy** support for IPs that YouTube treats as bots
-* A real concurrent-download limit (default 2) and container CPU/RAM/PIDs limits
-* A real `/health` endpoint with download status and the yt-dlp version
-* Rate limiting for `/api/info`, `/api/download` and `/api/playlist`
-* URLs that resolve to private/local addresses are blocked (SSRF protection)
-* Automatic cleanup of old files and a download storage cap
-* Backup before reinstall/update, plus separate update and uninstall scripts
-* Automatic restart after reboot
+[✨ Features](#-features) · [🖥️ Server specs](#️-recommended-server-specs) · [🚀 Quick install](#-quick-install) · [▶️ YouTube fix](#️-youtube-and-the-sign-in-to-confirm-youre-not-a-bot-error) · [🔄 Updating](#-updating) · [🗑️ Uninstalling](#️-uninstalling) · [❤️ Health](#️-status-and-health-checks) · [🔌 API](#-api) · [🔒 Security](#-security) · [🛠️ Troubleshooting](#️-troubleshooting)
 
 ---
 
-## Recommended server specs
+## ✨ Features
+
+- ✅ Automatic installation of Docker and Docker Compose if needed
+- ✅ Nginx installed and configured as a reverse proxy
+- ✅ HTTPS with Let's Encrypt (by passing an email) or an existing certificate
+- ✅ Cloudflare support (real IP detection and rate limiting by the visitor's real IP)
+- ✅ Video (MP4) and audio (MP3) downloads with `yt-dlp`, converted with FFmpeg
+- ✅ **Playlists:** cover, title and duration per video, multi-select and batch download (video or audio-only)
+- ✅ Custom 16-language UI with country flags and full RTL/LTR support
+- ✅ **YouTube-ready on a server:** Deno and `yt-dlp[default]` (EJS challenge-solver scripts) inside the image, plus an internal PO token provider service
+- ✅ Optional **Cloudflare WARP**, **cookies** and **proxy** support for IPs that YouTube treats as bots
+- ✅ A real concurrent-download limit (default 2) and container CPU/RAM/PIDs limits
+- ✅ A real `/health` endpoint with download status and the yt-dlp version
+- ✅ Rate limiting for `/api/info`, `/api/download` and `/api/playlist`
+- ✅ URLs that resolve to private/local addresses are blocked (SSRF protection)
+- ✅ Automatic cleanup of old files and a download storage cap
+- ✅ Backup before reinstall/update, plus separate update and uninstall scripts
+- ✅ Automatic restart after reboot
+
+---
+
+## 🖥️ Recommended server specs
 
 | Item | Recommended |
 | --- | ---: |
-| CPU | 2 vCores |
-| RAM | 4 GB |
-| Storage | 50+ GB |
-| OS | A Docker-supported Ubuntu/Debian |
-| Docker | Installed by the installer if missing |
-| Nginx | Installed by the installer |
+| 🧠 CPU | 2 vCores |
+| 💾 RAM | 4 GB |
+| 🗄️ Storage | 50+ GB |
+| 🐧 OS | A Docker-supported Ubuntu/Debian |
+| 🐳 Docker | Installed by the installer if missing |
+| 🌐 Nginx | Installed by the installer |
 
 Default container limits: 1.8 CPU, 3 GB RAM (max 4 GB swap), 128 processes, 2 concurrent downloads. Concurrent downloads can be changed with `RECLIP_MAX_CONCURRENT_DOWNLOADS`.
 
 ---
 
-## Domain prerequisite
+## 🌐 Domain prerequisite
 
 Before installing, point your domain at the server IP:
 
@@ -85,7 +91,7 @@ With Cloudflare, create an `A` record; keeping the Cloudflare proxy enabled is r
 
 ---
 
-## Quick install
+## 🚀 Quick install
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/AbadanVpn/reclip-installer/main/install.sh \
@@ -111,7 +117,7 @@ Reinstalling on the same server is safe: current settings are backed up, the ups
 
 ---
 
-## YouTube and the "Sign in to confirm you're not a bot" error
+## ▶️ YouTube and the "Sign in to confirm you're not a bot" error
 
 This error means YouTube has flagged your server's IP as a bot; it mostly happens on datacenter/VPS IPs and a plain yt-dlp update does not fix it. The installer therefore has several layers:
 
@@ -120,7 +126,7 @@ This error means YouTube has flagged your server's IP as a bot; it mostly happen
 3. **Cloudflare WARP (optional, no cookies)** — the server's egress IP changes, so YouTube sees the request coming from Cloudflare's network.
 4. **Cookies or a proxy (optional)** — if the server IP is truly flagged and WARP does not help either, cookies or a clean IP are needed.
 
-### Test YouTube from the server IP
+### 🧪 Test YouTube from the server IP
 
 You can enable a YouTube extraction test during installation:
 
@@ -129,7 +135,7 @@ sudo RECLIP_YOUTUBE_TEST_URL="https://www.youtube.com/watch?v=VIDEO_ID" \
   bash install.sh reclip.example.com
 ```
 
-### Enable WARP (no cookies)
+### 🌀 Enable WARP (no cookies)
 
 ```bash
 sudo RECLIP_WARP=1 bash install.sh reclip.example.com
@@ -137,9 +143,10 @@ sudo RECLIP_WARP=1 bash install.sh reclip.example.com
 
 An internal WARP service runs next to ReClip and yt-dlp reaches YouTube through its internal SOCKS5 proxy (`socks5h://warp:1080`); port 1080 is not published on the host or the internet. After startup the installer verifies WARP is on (`warp=on`), and the setting is preserved across updates; to turn it off use `RECLIP_WARP=0`. A custom multilingual UI (16 languages with country flags) is enabled by default; set `RECLIP_CUSTOM_UI=0` to keep the upstream UI. If you also pass `RECLIP_PROXY`, your proxy takes precedence over WARP. A watchdog (`reclip-warp-watchdog`) checks WARP egress every 5 minutes and restarts the WARP container if its daemon has hung (at most once per 10 minutes).
 
+> [!WARNING]
 > Free WARP is a Cloudflare consumer product and server-side use is not guaranteed; Cloudflare may limit it or YouTube may flag its IPs later. In that case cookies or a residential proxy are the next step.
 
-### Add cookies
+### 🍪 Add cookies
 
 Export cookies in Netscape format (`cookies.txt`) from a **separate, throwaway account** (not your main account; using an account with yt-dlp can get it limited or banned), put the file on the server and re-run the installer:
 
@@ -149,7 +156,7 @@ sudo RECLIP_COOKIES_FILE=/root/cookies.txt bash install.sh reclip.example.com
 
 Cookies are stored at `/opt/reclip-secrets/cookies.txt` with `600` permissions; they are not copied into the image, the repository or backups. To remove them: `RECLIP_REMOVE_COOKIES=1`. Cookies expire and need to be refreshed every so often.
 
-### Add a proxy
+### 🔀 Add a proxy
 
 ```bash
 sudo RECLIP_PROXY="socks5://user:pass@proxy.example.com:1080" \
@@ -162,7 +169,7 @@ sudo RECLIP_PROXY="socks5://user:pass@proxy.example.com:1080" \
 
 ---
 
-## Updating
+## 🔄 Updating
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/AbadanVpn/reclip-installer/main/update.sh \
@@ -175,7 +182,7 @@ Updating effectively re-runs the installer: backup, upstream update, a fresh ima
 
 ---
 
-## Uninstalling
+## 🗑️ Uninstalling
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/AbadanVpn/reclip-installer/main/uninstall.sh \
@@ -194,7 +201,7 @@ By default the following are **kept** and only removed with an explicit flag:
 
 ---
 
-## Status and health checks
+## ❤️ Status and health checks
 
 ```bash
 docker ps
@@ -238,7 +245,10 @@ docker compose -f docker-compose.production.yml up -d --build --force-recreate
 
 ---
 
-## Server layout
+## 🗂️ Server layout
+
+<details>
+<summary><b>Show paths and volumes</b></summary>
 
 ```text
 /opt/reclip/                              Upstream project + generated production files
@@ -257,9 +267,14 @@ Volumes: `reclip-downloads` (downloaded files, `/app/downloads` inside the conta
 
 Downloaded files are deleted after 30 minutes; download storage is capped at 70 GB with at least 10 GB of free system space, and cleanup runs every 10 minutes via cron. Manual run: `sudo /usr/local/bin/reclip-cleanup`
 
+</details>
+
 ---
 
-## API
+## 🔌 API
+
+<details>
+<summary><b>Show example requests</b></summary>
 
 ```bash
 # Video info
@@ -284,20 +299,22 @@ curl -X POST -H "Content-Type: application/json" \
 
 Default rate limits: `/api/info` 10 requests/minute, `/api/download` 3/minute, `/api/playlist` 5/minute (with a limited burst).
 
----
-
-## Security
-
-* The ReClip service only listens on `127.0.0.1:8899` and is reachable from outside only through Nginx/HTTPS.
-* The PO token provider service publishes no port on the host.
-* The container runs as the non-root `reclip` user with `no-new-privileges` and all capabilities dropped.
-* URLs that resolve to a private/local IP are rejected; for deliberate internal use: `RECLIP_ALLOW_PRIVATE_URLS=1`.
-* **There is no built-in authentication:** anyone who knows the domain can use the service. For personal use, put the domain behind Cloudflare Access or an IP restriction and do not publish the link publicly.
-* Never put YouTube cookies inside the repository or the image; only pass them to the installer with `RECLIP_COOKIES_FILE`, and use a throwaway account.
+</details>
 
 ---
 
-## Troubleshooting
+## 🔒 Security
+
+- 🔐 The ReClip service only listens on `127.0.0.1:8899` and is reachable from outside only through Nginx/HTTPS.
+- 🔐 The PO token provider service publishes no port on the host.
+- 🔐 The container runs as the non-root `reclip` user with `no-new-privileges` and all capabilities dropped.
+- 🔐 URLs that resolve to a private/local IP are rejected; for deliberate internal use: `RECLIP_ALLOW_PRIVATE_URLS=1`.
+- 🔐 **There is no built-in authentication:** anyone who knows the domain can use the service. For personal use, put the domain behind Cloudflare Access or an IP restriction and do not publish the link publicly.
+- 🔐 Never put YouTube cookies inside the repository or the image; only pass them to the installer with `RECLIP_COOKIES_FILE`, and use a throwaway account.
+
+---
+
+## 🛠️ Troubleshooting
 
 **YouTube returns a Sign in error:** see the YouTube section above; first test with `RECLIP_YOUTUBE_TEST_URL`, then enable `RECLIP_WARP=1`, and if that does not help add cookies or a proxy. Full logs: `docker logs reclip`, and for yt-dlp details inside the container:
 
@@ -319,7 +336,7 @@ The output should show PO token provider (`bgutil`) lines and challenge solving 
 
 ---
 
-## Repository tests
+## 🧪 Repository tests
 
 ```bash
 python3 -m unittest discover -s tests -v
@@ -329,8 +346,12 @@ The tests run the installer/update/uninstall scripts against stubbed commands (D
 
 ---
 
-## License and responsible use
+## 📜 License and responsible use
 
 This installer is published under the same license as the upstream ReClip project; check the upstream license and its dependencies before commercial use. You are responsible for the legality of the content you download and for complying with third-party services' terms and copyright law.
 
-**Maintainer:** AbadanVpn — goal: a production ReClip install with a single command.
+<div align="center">
+
+Made with ❤️ by **[AbadanVpn](https://t.me/Abadanvpn)** — production ReClip with one command
+
+</div>

@@ -37,43 +37,49 @@ https://github.com/user-attachments/assets/0afe3892-e2b0-4560-a6f6-f7d923bb8225
 
 ---
 
-## امکانات
+## 📑 فهرست
 
-* نصب خودکار Docker و Docker Compose در صورت نیاز
-* نصب و تنظیم Nginx به‌عنوان Reverse Proxy
-* HTTPS با Let's Encrypt (با دادن ایمیل) یا گواهی موجود
-* پشتیبانی از Cloudflare (Real IP و Rate Limit بر اساس IP واقعی کاربر)
-* دانلود ویدئو (MP4) و صدا (MP3) با `yt-dlp` و تبدیل با FFmpeg
-* **پلی‌لیست:** نمایش کاور، اسم و مدت هر ویدئو، انتخاب چندتایی و دانلود گروهی (ویدئو یا فقط صدا)
-* رابط کاربری اختصاصی ۱۶ زبانه با پرچم کشورها و پشتیبانی کامل RTL/LTR
-* **آماده برای یوتیوب روی سرور:** Deno و `yt-dlp[default]` (اسکریپت‌های حل چالش EJS) داخل ایمیج، به‌همراه سرویس داخلی PO Token Provider
-* پشتیبانی اختیاری از **Cloudflare WARP**، **Cookies** و **Proxy** برای IPهایی که یوتیوب آن‌ها را ربات تشخیص می‌دهد
-* محدودیت واقعی دانلود همزمان (پیش‌فرض ۲) و محدودیت CPU/RAM/PIDs کانتینر
-* Endpoint سلامت واقعی `/health` با وضعیت دانلودها و نسخه yt-dlp
-* Rate Limit برای `/api/info`، `/api/download` و `/api/playlist`
-* مسدودکردن URLهایی که به آدرس‌های خصوصی/لوکال resolve می‌شوند (محافظت SSRF)
-* پاک‌سازی خودکار فایل‌های قدیمی و محدودیت فضای دانلودها
-* Backup قبل از نصب مجدد/آپدیت، آپدیت و حذف کامل با اسکریپت جدا
-* Restart خودکار بعد از reboot
+[✨ امکانات](#-امکانات) · [🖥️ مشخصات سرور](#️-مشخصات-پیشنهادی-سرور) · [🚀 نصب سریع](#-نصب-سریع) · [▶️ حل مشکل یوتیوب](#️-یوتیوب-و-خطای-sign-in-to-confirm-youre-not-a-bot) · [🔄 به‌روزرسانی](#-بهروزرسانی) · [🗑️ حذف](#️-حذف) · [❤️ سلامت](#️-بررسی-وضعیت-و-سلامت) · [🔌 API](#-api) · [🔒 امنیت](#-امنیت) · [🛠️ عیب‌یابی](#️-عیبیابی)
 
 ---
 
-## مشخصات پیشنهادی سرور
+## ✨ امکانات
+
+- ✅ نصب خودکار Docker و Docker Compose در صورت نیاز
+- ✅ نصب و تنظیم Nginx به‌عنوان Reverse Proxy
+- ✅ HTTPS با Let's Encrypt (با دادن ایمیل) یا گواهی موجود
+- ✅ پشتیبانی از Cloudflare (Real IP و Rate Limit بر اساس IP واقعی کاربر)
+- ✅ دانلود ویدئو (MP4) و صدا (MP3) با `yt-dlp` و تبدیل با FFmpeg
+- ✅ **پلی‌لیست:** نمایش کاور، اسم و مدت هر ویدئو، انتخاب چندتایی و دانلود گروهی (ویدئو یا فقط صدا)
+- ✅ رابط کاربری اختصاصی ۱۶ زبانه با پرچم کشورها و پشتیبانی کامل RTL/LTR
+- ✅ **آماده برای یوتیوب روی سرور:** Deno و `yt-dlp[default]` (اسکریپت‌های حل چالش EJS) داخل ایمیج، به‌همراه سرویس داخلی PO Token Provider
+- ✅ پشتیبانی اختیاری از **Cloudflare WARP**، **Cookies** و **Proxy** برای IPهایی که یوتیوب آن‌ها را ربات تشخیص می‌دهد
+- ✅ محدودیت واقعی دانلود همزمان (پیش‌فرض ۲) و محدودیت CPU/RAM/PIDs کانتینر
+- ✅ Endpoint سلامت واقعی `/health` با وضعیت دانلودها و نسخه yt-dlp
+- ✅ Rate Limit برای `/api/info`، `/api/download` و `/api/playlist`
+- ✅ مسدودکردن URLهایی که به آدرس‌های خصوصی/لوکال resolve می‌شوند (محافظت SSRF)
+- ✅ پاک‌سازی خودکار فایل‌های قدیمی و محدودیت فضای دانلودها
+- ✅ Backup قبل از نصب مجدد/آپدیت، آپدیت و حذف کامل با اسکریپت جدا
+- ✅ Restart خودکار بعد از reboot
+
+---
+
+## 🖥️ مشخصات پیشنهادی سرور
 
 | مورد | مقدار پیشنهادی |
 | --- | ---: |
-| CPU | 2 vCore |
-| RAM | 4 GB |
-| Storage | 50+ GB |
-| سیستم‌عامل | Ubuntu/Debian پشتیبانی‌شده توسط Docker |
-| Docker | در صورت نبود، توسط Installer نصب می‌شود |
-| Nginx | توسط Installer نصب می‌شود |
+| 🧠 CPU | 2 vCore |
+| 💾 RAM | 4 GB |
+| 🗄️ Storage | 50+ GB |
+| 🐧 سیستم‌عامل | Ubuntu/Debian پشتیبانی‌شده توسط Docker |
+| 🐳 Docker | در صورت نبود، توسط Installer نصب می‌شود |
+| 🌐 Nginx | توسط Installer نصب می‌شود |
 
 محدودیت‌های پیش‌فرض کانتینر: CPU ‏1.8، RAM ‏3GB (Swap حداکثر 4GB)، ‏128 پروسه، ۲ دانلود همزمان. دانلودهای همزمان با `RECLIP_MAX_CONCURRENT_DOWNLOADS` قابل تغییر است.
 
 ---
 
-## پیش‌نیاز دامنه
+## 🌐 پیش‌نیاز دامنه
 
 قبل از نصب، دامنه را به IP سرور وصل کنید:
 
@@ -85,7 +91,7 @@ reclip.example.com  →  VPS IP
 
 ---
 
-## نصب سریع
+## 🚀 نصب سریع
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/AbadanVpn/reclip-installer/main/install.sh \
@@ -111,7 +117,7 @@ sudo bash install.sh reclip.example.com admin@example.com
 
 ---
 
-## یوتیوب و خطای «Sign in to confirm you're not a bot»
+## ▶️ یوتیوب و خطای «Sign in to confirm you're not a bot»
 
 این خطا یعنی یوتیوب IP سرور شما را ربات تشخیص داده است؛ بیشتر روی IP دیتاسنتر/VPS رخ می‌دهد و با آپدیت ساده yt-dlp حل نمی‌شود. Installer برای همین سه لایه دارد:
 
@@ -120,7 +126,7 @@ sudo bash install.sh reclip.example.com admin@example.com
 3. **Cloudflare WARP (اختیاری، بدون کوکی)** — IP خروجی سرور عوض می‌شود و یوتیوب درخواست را از شبکه کلادفلر می‌بیند.
 4. **Cookies یا Proxy (اختیاری)** — اگر IP سرور واقعاً فلگ شده باشد و WARP هم جواب ندهد، کوکی یا IP تمیز لازم می‌شود.
 
-### تست یوتیوب از IP سرور
+### 🧪 تست یوتیوب از IP سرور
 
 هنگام نصب می‌توانید تست استخراج یوتیوب را فعال کنید:
 
@@ -129,7 +135,7 @@ sudo RECLIP_YOUTUBE_TEST_URL="https://www.youtube.com/watch?v=VIDEO_ID" \
   bash install.sh reclip.example.com
 ```
 
-### فعال‌کردن WARP (بدون کوکی)
+### 🌀 فعال‌کردن WARP (بدون کوکی)
 
 ```bash
 sudo RECLIP_WARP=1 bash install.sh reclip.example.com
@@ -137,9 +143,10 @@ sudo RECLIP_WARP=1 bash install.sh reclip.example.com
 
 یک سرویس داخلی WARP کنار ReClip اجرا می‌شود و yt-dlp از راه پروکسی SOCKS5 داخلی آن (`socks5h://warp:1080`) به یوتیوب وصل می‌شود؛ پورت 1080 روی هاست یا اینترنت باز نمی‌شود. Installer بعد از بالا آمدن، فعال‌بودن WARP (`warp=on`) را بررسی می‌کند و تنظیم در آپدیت‌ها حفظ می‌شود؛ برای خاموش‌کردن: `RECLIP_WARP=0`. رابط کاربری سفارشی فارسی و چندزبانه (۱۶ زبان با پرچم کشورها) به‌صورت پیش‌فرض فعال است؛ با `RECLIP_CUSTOM_UI=0` رابط اصلی پروژه برمی‌گردد. اگر هم‌زمان `RECLIP_PROXY` بدهید، پروکسی شما بر WARP مقدم است. یک نگهبان خودکار (`reclip-warp-watchdog`) هر ۵ دقیقه خروجی WARP را تست می‌کند و اگر دیمن WARP هنگ کرده باشد کانتینر را ری‌استارت می‌کند (حداکثر هر ۱۰ دقیقه یک بار).
 
+> [!WARNING]
 > WARP رایگان محصول مصرف‌کننده کلادفلر است و استفاده سروری از آن تضمینی نیست؛ ممکن است کلادفلر محدودش کند یا یوتیوب بعداً IPهایش را فلگ کند. در آن صورت Cookies یا پروکسی مسکونی راه بعدی است.
 
-### افزودن Cookies
+### 🍪 افزودن Cookies
 
 از یک **اکانت جداگانه و کم‌اهمیت** (نه اکانت اصلی؛ استفاده از اکانت با yt-dlp می‌تواند باعث محدودیت یا بن آن شود) کوکی‌ها را با فرمت Netscape (`cookies.txt`) خروجی بگیرید، روی سرور بگذارید و Installer را دوباره اجرا کنید:
 
@@ -149,7 +156,7 @@ sudo RECLIP_COOKIES_FILE=/root/cookies.txt bash install.sh reclip.example.com
 
 کوکی در `/opt/reclip-secrets/cookies.txt` با دسترسی `600` نگهداری می‌شود؛ داخل ایمیج، Repository و Backupها کپی نمی‌شود. برای حذف کوکی: `RECLIP_REMOVE_COOKIES=1`. کوکی‌ها منقضی می‌شوند و هر چند وقت یک‌بار باید تازه شوند.
 
-### افزودن Proxy
+### 🔀 افزودن Proxy
 
 ```bash
 sudo RECLIP_PROXY="socks5://user:pass@proxy.example.com:1080" \
@@ -158,11 +165,12 @@ sudo RECLIP_PROXY="socks5://user:pass@proxy.example.com:1080" \
 
 پروکسی `http`، `https`، `socks5` و `socks5h` پشتیبانی می‌شود. تنظیم پروکسی در `/opt/reclip-config/yt-dlp.conf` با دسترسی محدود ذخیره می‌شود و در آپدیت‌ها حفظ می‌شود؛ برای حذف آن `RECLIP_PROXY=` (خالی) بدهید.
 
-> نکته: اگر هر سه لایه هم جواب نداد، مشکل از اعتبار IP سرور است؛ راه مطمئن، پروکسی با IP مسکونی/تمیز یا سرور دیگری است.
+> [!IMPORTANT]
+> اگر هر سه لایه هم جواب نداد، مشکل از اعتبار IP سرور است؛ راه مطمئن، پروکسی با IP مسکونی/تمیز یا سرور دیگری است.
 
 ---
 
-## به‌روزرسانی
+## 🔄 به‌روزرسانی
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/AbadanVpn/reclip-installer/main/update.sh \
@@ -175,7 +183,7 @@ Update در عمل Installer را دوباره اجرا می‌کند: Backup، 
 
 ---
 
-## حذف
+## 🗑️ حذف
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/AbadanVpn/reclip-installer/main/uninstall.sh \
@@ -194,7 +202,7 @@ curl -fsSL https://raw.githubusercontent.com/AbadanVpn/reclip-installer/main/uni
 
 ---
 
-## بررسی وضعیت و سلامت
+## ❤️ بررسی وضعیت و سلامت
 
 ```bash
 docker ps
@@ -238,7 +246,10 @@ docker compose -f docker-compose.production.yml up -d --build --force-recreate
 
 ---
 
-## ساختار روی سرور
+## 🗂️ ساختار روی سرور
+
+<details>
+<summary><b>نمایش مسیرها و Volumeها</b></summary>
 
 ```text
 /opt/reclip/                              پروژه اصلی + فایل‌های Production تولیدشده
@@ -257,9 +268,14 @@ Volumeها: `reclip-downloads` (فایل‌های دانلود، مسیر `/app/
 
 فایل‌های دانلودشده بعد از ۳۰ دقیقه پاک می‌شوند؛ سقف فضای دانلود ۷۰GB و حداقل فضای آزاد سیستم ۱۰GB است و پاک‌سازی هر ۱۰ دقیقه با Cron اجرا می‌شود. اجرای دستی: `sudo /usr/local/bin/reclip-cleanup`
 
+</details>
+
 ---
 
-## API
+## 🔌 API
+
+<details>
+<summary><b>نمایش نمونه درخواست‌ها</b></summary>
 
 ```bash
 # اطلاعات ویدئو
@@ -284,20 +300,23 @@ curl -X POST -H "Content-Type: application/json" \
 
 Rate Limit پیش‌فرض: `/api/info` ‏۱۰ درخواست/دقیقه، `/api/download` ‏۳/دقیقه، `/api/playlist` ‏۵/دقیقه (با Burst محدود).
 
----
-
-## امنیت
-
-* سرویس ReClip فقط روی `127.0.0.1:8899` گوش می‌دهد و از بیرون فقط از راه Nginx/HTTPS در دسترس است.
-* سرویس PO Token Provider هیچ پورتی روی هاست باز نمی‌کند.
-* کانتینر با کاربر غیرروت `reclip`، ‏`no-new-privileges` و حذف همه Capabilityها اجرا می‌شود.
-* URLهایی که به IP خصوصی/لوکال resolve شوند رد می‌شوند؛ برای استفاده داخلی آگاهانه: `RECLIP_ALLOW_PRIVATE_URLS=1`.
-* **احراز هویت داخلی وجود ندارد:** هرکسی که دامنه را بداند می‌تواند از سرویس استفاده کند. برای استفاده شخصی، دامنه را پشت Cloudflare Access یا محدودیت IP بگذارید و لینک را عمومی منتشر نکنید.
-* کوکی یوتیوب را هرگز داخل Repository یا ایمیج نگذارید؛ فقط با `RECLIP_COOKIES_FILE` به Installer بدهید و از اکانت کم‌اهمیت استفاده کنید.
+</details>
 
 ---
 
-## عیب‌یابی
+## 🔒 امنیت
+
+- 🔐 سرویس ReClip فقط روی `127.0.0.1:8899` گوش می‌دهد و از بیرون فقط از راه Nginx/HTTPS در دسترس است.
+- 🔐 سرویس PO Token Provider هیچ پورتی روی هاست باز نمی‌کند.
+- 🔐 کانتینر با کاربر غیرروت `reclip`، ‏`no-new-privileges` و حذف همه Capabilityها اجرا می‌شود.
+- 🔐 URLهایی که به IP خصوصی/لوکال resolve شوند رد می‌شوند؛ برای استفاده داخلی آگاهانه: `RECLIP_ALLOW_PRIVATE_URLS=1`.
+> [!CAUTION]
+> **احراز هویت داخلی وجود ندارد:** هرکسی که دامنه را بداند می‌تواند از سرویس استفاده کند. برای استفاده شخصی، دامنه را پشت Cloudflare Access یا محدودیت IP بگذارید و لینک را عمومی منتشر نکنید.
+- 🔐 کوکی یوتیوب را هرگز داخل Repository یا ایمیج نگذارید؛ فقط با `RECLIP_COOKIES_FILE` به Installer بدهید و از اکانت کم‌اهمیت استفاده کنید.
+
+---
+
+## 🛠️ عیب‌یابی
 
 **یوتیوب خطای Sign in می‌دهد:** بخش «یوتیوب» بالا را ببینید؛ اول با `RECLIP_YOUTUBE_TEST_URL` تست کنید، بعد `RECLIP_WARP=1` را فعال کنید و اگر جواب نداد Cookies یا Proxy اضافه کنید. لاگ کامل: `docker logs reclip` و برای دیدن جزئیات yt-dlp داخل کانتینر:
 
@@ -319,7 +338,7 @@ docker exec reclip yt-dlp -v --no-playlist -j "https://www.youtube.com/watch?v=V
 
 ---
 
-## تست‌های Repository
+## 🧪 تست‌های Repository
 
 ```bash
 python3 -m unittest discover -s tests -v
@@ -329,8 +348,12 @@ python3 -m unittest discover -s tests -v
 
 ---
 
-## License و مسئولیت استفاده
+## 📜 License و مسئولیت استفاده
 
 این Installer مطابق License پروژه اصلی ReClip منتشر می‌شود؛ قبل از استفاده تجاری شرایط License پروژه اصلی و وابستگی‌هایش را بررسی کنید. کاربر مسئول قانونی‌بودن محتوای دانلودشده و رعایت قوانین سرویس‌های شخص ثالث و کپی‌رایت است.
 
-**Maintainer:** AbadanVpn — هدف: نصب Production سرویس ReClip با یک دستور.
+<div align="center">
+
+ساخته‌شده با ❤️ توسط **[AbadanVpn](https://t.me/Abadanvpn)** — نصب Production سرویس ReClip با یک دستور
+
+</div>
