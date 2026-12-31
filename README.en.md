@@ -1,12 +1,39 @@
+<div align="center">
+
+<img src="assets/logo.png" width="110" alt="ReClip Installer logo">
+
 # ReClip Installer
 
-[فارسی](README.md) | **English**
+**Download video & audio from 1000+ sites, on your own server — with one command**
+
+YouTube, Instagram, TikTok, X, Reddit, Twitch and every site yt-dlp supports;
+no watermark, no sign-up, up to 4K quality and MP3 output.
+
+[![Docker](https://img.shields.io/badge/Docker-ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
+[![Ubuntu](https://img.shields.io/badge/Ubuntu%20%7C%20Debian-supported-E95420?style=for-the-badge&logo=ubuntu&logoColor=white)](#quick-install)
+[![yt-dlp](https://img.shields.io/badge/powered%20by-yt--dlp-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://github.com/yt-dlp/yt-dlp)
+[![WARP](https://img.shields.io/badge/YouTube%20fix-WARP%20%2B%20PO%20Token-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)](#youtube-and-the-sign-in-to-confirm-youre-not-a-bot-error)
+[![Languages](https://img.shields.io/badge/UI-16%20languages-7C3AED?style=for-the-badge)](#features)
+
+[فارسی](README.md) | **English** · [Telegram channel](https://t.me/Abadanvpn) · [Upstream ReClip](https://github.com/averygan/reclip)
+
+</div>
 
 https://github.com/user-attachments/assets/fa2cee17-a87a-4bed-985b-0eb83abf932b
 
 Install, update and remove **ReClip** on an Ubuntu/Debian server with Docker and Nginx, with a single command.
+This installer fetches upstream [averygan/reclip](https://github.com/averygan/reclip) and runs its production version; upstream files stay untouched so updates always work.
 
-This installer fetches the upstream project [averygan/reclip](https://github.com/averygan/reclip) and runs a production setup of it; upstream files are left untouched so updating always works.
+> [!TIP]
+> **YouTube "Sign in to confirm you're not a bot" on your server?** This installer fixes it without cookies, using **Cloudflare WARP** egress, a **PO Token** provider and **Deno**. [Details](#youtube-and-the-sign-in-to-confirm-youre-not-a-bot-error)
+
+| 🎬 1000+ sites | 📺 Up to 4K |
+| --- | --- |
+| YouTube, Instagram, TikTok, X, Reddit, Twitch, Vimeo, SoundCloud and more | Pick any quality, or audio-only MP3 |
+| **📋 Full playlists** | **🌍 16-language UI** |
+| Cover, title and duration per video; multi-select and batch download | RTL for Persian/Arabic/Urdu, LTR for the rest, with country flags |
+| **🛡️ Production-ready** | **🔄 Clean update & uninstall** |
+| HTTPS, rate limits, SSRF guard, resource limits, auto cleanup | Separate update/uninstall scripts, with backup before changes |
 
 ---
 
@@ -17,6 +44,8 @@ This installer fetches the upstream project [averygan/reclip](https://github.com
 * HTTPS with Let's Encrypt (by passing an email) or an existing certificate
 * Cloudflare support (real IP detection and rate limiting by the visitor's real IP)
 * Video (MP4) and audio (MP3) downloads with `yt-dlp`, converted with FFmpeg
+* **Playlists:** cover, title and duration per video, multi-select and batch download (video or audio-only)
+* Custom 16-language UI with country flags and full RTL/LTR support
 * **YouTube-ready on a server:** Deno and `yt-dlp[default]` (EJS challenge-solver scripts) inside the image, plus an internal PO token provider service
 * Optional **Cloudflare WARP**, **cookies** and **proxy** support for IPs that YouTube treats as bots
 * A real concurrent-download limit (default 2) and container CPU/RAM/PIDs limits

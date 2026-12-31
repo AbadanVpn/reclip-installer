@@ -1,11 +1,39 @@
+<div align="center">
+
+<img src="assets/logo.png" width="110" alt="ReClip Installer logo">
+
 # ReClip Installer
 
-**فارسی** | [English](README.en.md)
+**دانلود ویدئو و صدا از بیش از ۱۰۰۰ سایت، روی سرور خودت — با یک دستور**
+
+یوتیوب، اینستاگرام، تیک‌تاک، X، ردیت، توییچ و هر سایتی که yt-dlp پشتیبانی می‌کند؛
+بدون واترمارک، بدون ثبت‌نام، تا کیفیت 4K و خروجی MP3.
+
+[![Docker](https://img.shields.io/badge/Docker-ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
+[![Ubuntu](https://img.shields.io/badge/Ubuntu%20%7C%20Debian-supported-E95420?style=for-the-badge&logo=ubuntu&logoColor=white)](#نصب-سریع)
+[![yt-dlp](https://img.shields.io/badge/powered%20by-yt--dlp-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://github.com/yt-dlp/yt-dlp)
+[![WARP](https://img.shields.io/badge/YouTube%20fix-WARP%20%2B%20PO%20Token-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)](#یوتیوب-و-خطای-sign-in-to-confirm-youre-not-a-bot)
+[![Languages](https://img.shields.io/badge/UI-16%20languages-7C3AED?style=for-the-badge)](#امکانات)
+
+**فارسی** | [English](README.en.md) · [کانال تلگرام](https://t.me/Abadanvpn) · [پروژه اصلی ReClip](https://github.com/averygan/reclip)
+
+</div>
 
 https://github.com/user-attachments/assets/0afe3892-e2b0-4560-a6f6-f7d923bb8225
 
 نصب، به‌روزرسانی و حذف **ReClip** روی سرور Ubuntu/Debian با Docker و Nginx، با یک دستور.
 این Installer پروژه اصلی [averygan/reclip](https://github.com/averygan/reclip) را دریافت می‌کند و نسخه Production آن را راه‌اندازی می‌کند؛ فایل‌های پروژه اصلی دست‌نخورده می‌مانند تا آپدیت همیشه ممکن باشد.
+
+> [!TIP]
+> **خطای «Sign in to confirm you're not a bot» یوتیوب روی سرور؟** این Installer با خروجی **Cloudflare WARP**، سرویس **PO Token** و **Deno** آن را بدون کوکی حل می‌کند. [جزئیات](#یوتیوب-و-خطای-sign-in-to-confirm-youre-not-a-bot)
+
+| 🎬 دانلود از ۱۰۰۰+ سایت | 📺 تا کیفیت 4K |
+| --- | --- |
+| یوتیوب، اینستاگرام، تیک‌تاک، X، ردیت، توییچ، ویمیو، ساوندکلاد و… | انتخاب کیفیت دلخواه یا فقط صدا با خروجی MP3 |
+| **📋 پلی‌لیست کامل** | **🌍 رابط ۱۶ زبانه** |
+| کاور، اسم و مدت هر ویدئو؛ انتخاب چندتایی و دانلود گروهی | فارسی و عربی و اردو راست‌چین، بقیه چپ‌چین، با پرچم کشورها |
+| **🛡️ آماده Production** | **🔄 آپدیت و حذف تمیز** |
+| HTTPS، Rate Limit، محافظ SSRF، محدودیت منابع و پاک‌سازی خودکار | اسکریپت جدا برای آپدیت و حذف کامل، با Backup قبل از تغییر |
 
 ---
 
@@ -16,6 +44,8 @@ https://github.com/user-attachments/assets/0afe3892-e2b0-4560-a6f6-f7d923bb8225
 * HTTPS با Let's Encrypt (با دادن ایمیل) یا گواهی موجود
 * پشتیبانی از Cloudflare (Real IP و Rate Limit بر اساس IP واقعی کاربر)
 * دانلود ویدئو (MP4) و صدا (MP3) با `yt-dlp` و تبدیل با FFmpeg
+* **پلی‌لیست:** نمایش کاور، اسم و مدت هر ویدئو، انتخاب چندتایی و دانلود گروهی (ویدئو یا فقط صدا)
+* رابط کاربری اختصاصی ۱۶ زبانه با پرچم کشورها و پشتیبانی کامل RTL/LTR
 * **آماده برای یوتیوب روی سرور:** Deno و `yt-dlp[default]` (اسکریپت‌های حل چالش EJS) داخل ایمیج، به‌همراه سرویس داخلی PO Token Provider
 * پشتیبانی اختیاری از **Cloudflare WARP**، **Cookies** و **Proxy** برای IPهایی که یوتیوب آن‌ها را ربات تشخیص می‌دهد
 * محدودیت واقعی دانلود همزمان (پیش‌فرض ۲) و محدودیت CPU/RAM/PIDs کانتینر
