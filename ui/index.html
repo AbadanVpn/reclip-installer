@@ -27,6 +27,29 @@
   .plnum{flex:none;width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(135deg,#6366f1,#a855f7);font-weight:900;font-size:15px}
   .plurl{flex:1;min-width:0;font-size:13.5px;color:rgba(255,255,255,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .plgo{flex:none;font-size:18px;color:#c7d2fe}
+
+  .plitem{align-items:flex-start}
+  .plitem.selected{border-color:#a855f7;background:#211a3d}
+  .plcheck{flex:none;width:24px;height:24px;margin-top:14px;accent-color:#a855f7;cursor:pointer}
+  .plthumb{flex:none;width:128px;height:72px;object-fit:cover;border-radius:12px;background:#0b0b1c}
+  .plmeta{flex:1;min-width:0;text-align:start}
+  .plname{font-weight:800;font-size:15px;line-height:1.7;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .plsub{font-size:12.5px;color:rgba(255,255,255,.6);margin-top:3px}
+  .plstate{font-size:12.5px;color:#c7d2fe;margin-top:5px;min-height:18px}
+  .plsave{display:inline-block;margin-top:6px;padding:7px 16px;border-radius:99px;background:linear-gradient(90deg,#6366f1,#a855f7,#ec4899);color:#fff!important;text-decoration:none;font-weight:800;font-size:13px}
+  .plbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+  .plbar button{font-family:inherit;cursor:pointer;border-radius:99px;padding:10px 20px;font-weight:800;font-size:14px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#fff}
+  .plbar .pldl{background:linear-gradient(90deg,#6366f1,#a855f7,#ec4899);border:none;flex:1;min-width:200px;padding:13px 20px}
+  .plbar button:disabled{opacity:.55;cursor:wait}
+  @media (max-width:640px){.plthumb{width:96px;height:54px}.plname{font-size:13.5px}}
+
+  *{scrollbar-width:thin;scrollbar-color:#7c3aed rgba(255,255,255,.06)}
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-track{background:rgba(255,255,255,.05);border-radius:99px}
+  ::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#6366f1,#a855f7,#ec4899);border-radius:99px;border:2px solid #0b0b1c}
+  ::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#818cf8,#c084fc,#f472b6)}
+  ::-webkit-scrollbar-button{display:none;width:0;height:0}
+  #plList{scrollbar-width:thin;scrollbar-color:#a855f7 rgba(255,255,255,.06)}
 </style>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; font-family:'Vazirmatn',system-ui,sans-serif; }
@@ -161,8 +184,13 @@
   </div>
 </div>
 
-<div id="playlist" style="display:none;position:relative;z-index:2;max-width:680px;margin:26px auto 0;text-align:start">
+<div id="playlist" style="display:none;position:relative;z-index:2;max-width:760px;margin:26px auto 0;text-align:start;padding:0 16px">
     <p id="plTitle" style="font-weight:800;font-size:17px;margin-bottom:14px"></p>
+    <div class="plbar">
+      <button type="button" id="plAll" onclick="toggleAllPlaylist()"></button>
+      <button type="button" id="plMode" onclick="togglePlaylistMode()"></button>
+      <button type="button" class="pldl" id="plDownload" onclick="downloadSelected()"></button>
+    </div>
     <div id="plList" style="display:grid;gap:10px;grid-auto-rows:min-content;align-content:start;max-height:430px;overflow:auto;padding-inline-end:4px"></div>
   </div>
 
@@ -186,8 +214,8 @@
 
   const FLAGS = {"fa": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAAAuCAMAAACI524uAAAASFBMVEXaAAAjn0D////pZ2ff8eT73t7rdHSDyZRIsGF4xIrdExPgJSVtv4A0pk/nV1fthobO6tWNzZzzqan4ysrkRkb509P+8/OX0qWLEptIAAABNklEQVRIx+2UgYrDIAyG3TL1om0yrXbv/6YXnbeucHdsEDg4mlI+bfw/pNSak3KZQ3gID+HfCD9azfMe83vYgiJExMl77EiIfhpAn/wkQD+QtplvCbkEfp+fzTyhrJRsg+9Ikp0SJryJXHINfgAFKC28iSHJar/Pn8z1crm0e+D6O35ufPXNWbleFNacq6LQ1tXxWq2WMMd8LqVDRbiEzE3I2VQVIRCvTWiZQEVYMt2FlIuKkBju7xCYVITMsjMi2SmzinCFNWaiHGWg9R3aWEpcrd5JqTmEF4/Kq2d5WXTP8hs/h2ytXayttcMOLA/U9/rZGHAOgGiABK4BnlAEQCBw0GdtaXG74EAwQSLg2D0AA84xd7jvMRK8zwdjQoghxviM8AWzIfSHvXEfPmPLm6OOOup/1CdX/yf+Rq7ZNAAAAABJRU5ErkJggg==", "en": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAAAoCAMAAABevo0zAAAAM1BMVEX///+6w9fzytGrtc3WTWM3UInxxMvIEC4BIWnAyNqqtc22wNT0ztTs7vT109n88fPO1OI8OV3ZAAABE0lEQVRIx+3XtxaDMAwF0AfBlFD//2tDDbasYnIYMvAGBpd7WJAEihJbWlezeQHVHuDNn3EZumI5MWvrQyNt0Oe2wyppgSEHlIVB6qBrkYdCRhcoqYEcV7smWnRpoItepnE1lg2VlECWq1dQJ3lQ4A5QIzlQ5E5QJmNQ4XxQIimociHIkyFocBTkyN4He4ObwYZm6jEO5Zxh3C95IMKdfoquIyUeeE8ugdXNecAH/AX8/y+FKw5b9hLBgN/iwRWHuHzB79c5LV9kNy5fKtdxBVYnYXBsC9BIGJzQpGQSBie2UYmEwSmNnidhcOoowpEwOGNYiklE3MVxjpCtxSUMnIQ0uKSR2CctLnFoP0mLS/6tOMgPj+pDAxFVOjwAAAAASUVORK5CYII=", "ar": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAAA1CAMAAADh9px2AAAAVFBMVEUAVDAeaEh2o4+KsJ8OXTs5el4IWTZ+qZZAf2QWYkFLhmxXjncnbk9tnYgvc1ZFgmhglH5QinG/1Muxy7+jwbSYuqyRtaYDVjOErZvg6ubT4dv7/PwhsBJvAAABnUlEQVQYGe3BSW7dMBAFwMex2ZxHifq+/z2DLLIzEDrIUlV4vV6vczYi3iJqNgxjNWe+G8qwQmYho42arZBR45hpNdaZ9vZ0e5+qS25Ib8RkR5raDJOHKBdOacMDhlJZJhhQiYJwmX5DxUgIRu+NjShxysBXWCmbEqloFa0ZKK4qUGaVnctxgqwmnDIsyRf5WesmpfLYe/URqycSuKqpxfZK2144dXdfR4LrAuSCCE3cRlujzafkS2gp7RW6dRdO2V4lxMzbJDJZKjPYm7ieKNetLAhQmIEvHMuSea/nqeqh7l1VJufdyddwpczUorr3ihdO5eRl025L1gsRmDm1ZW7bgi8UPCFKljw3TomkC2xy1SOB7nZh9t4/X0+rOlkeVgdb2Uuccm3QnGFlxQ2lTy1Ji74cEEoDbXJVBwuPUzxkyeoSkLr1yaa3PC7GnRA+tmhXqFQjlsAx1wcxAgsf9HhGDFasT2s5+bKSkRoiyKTxUw5/WAAi4rcItni9Xn9jA/5Npe+pDxF5/By77z001dcX/h8PAWHwer1eP/ILL3kYDinfdx8AAAAASUVORK5CYII=", "es": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAAA1CAMAAADh9px2AAAA3lBMVEX6vQCtFRnnkwabMRKZPA30tQH4uwGXKhDuswC+OxmrqKnjqQOuAyOcSQZ6bh+2TQ6bXAjFlwrvrQTSpyHnnQWzpXigIBCqoY5EZHlqbkeKVBK6ZCKHLxKoggWrWl/Sr0qUFBe8jKamiSDTnhKfUzLjsh/OWwo8MHOrcA6sKxiRdAmyXUfSZauEf1KvjHjccwvLhg+1rZixCiCjFB9BWGODIA7Zggeynaf5vwtvf2zJfwarbly2GxyyiwSuREt5G02qMkCjgCmvl4dxRwB7XgClO0cQP5Wpdl68fpO9fp8nzyHlAAABfklEQVRYw+3Wx26DQBAG4MVb6RhMM8Vg494r7o5byvu/UC5RTrktUpSI/7aXTzPSzGqAUHBACZZgCf4PsFJwwF9OtVBtyyxNbm+L4nDLauFIlq2WXFC300BfXBUxmFZJIWBPWTiC03ccRS+maxktIUWUOmjPj5m6iIFsDAbGQDNmANT2JifY6+HKxkAhzXpXyyKzqMUHsijCupKslaEkTdwbO0W8A2nbRFfu92T4no5SlzXsNp9H5jbRk8djPcxHo9xlDYkT3JxfxL6iackwl0apKwh9EXMtyTF+24jrgZZ0L+lH6naCuN/hqlC8HTr6Mgy7q1Us5W5NlPgqBDhWpnVKw+7q1TFUVFs8+caGiOcJqUMIl90LRQiyRnyscYmduU3qEEIEVUNTEWtIAeYemy9QrSNkco+N3Gwyg0KIMlWAKsKnJuemjH2/aYYUoskTITizfM3nA33PGwM5yMa73SGrgKrnedyfLAEAYGYy/P36zRR+OZTnXAmWYAn+lE9C+ywNWkwjFAAAAABJRU5ErkJggg==", "fr": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAAA1BAMAAAAkBnF3AAAAD1BMVEX///8AJlTOESbeYG5Wb42QNrxKAAAAJ0lEQVRIx2MQRAYODEiAWQkZMIwqHFU4qnBU4ajCUYWjCkcVUkEhAIQklyN0REMMAAAAAElFTkSuQmCC", "de": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAAAwAgMAAAD7ixVkAAAACVBMVEUAAADdAAD/zgDGIigcAAAAG0lEQVQoz2NgGAVUBaFYwKgg+YKrsIBRQbIFAbpUPtBQ8ZOVAAAAAElFTkSuQmCC", "pt": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAAA4CAMAAABdaI+oAAAAw1BMVEUAlED/ywAwJoEHlj4SmDs3LHv7yAKnuBZYpypCoi5trCXtyATixQYgmjf9ygG8lSk2LYT0xwQyKIE+NIdNPW5MRJGKsh25uxHHvg4vnjPWwgpmX6JFN3OsiDNgTWJeV5y74syKbUjYrBh8da5VRGmdu7vX7OGopsql2rzJnyGMhre0tdDI59aZtRp6riKVkL2V0rBWUJj4/PpaUpq018h5fKppwI7Q3d7Mx8CNpa58iqulycCjkISAdpbVrS9uaKTPuH6BIXwtAAACKElEQVRYw+1XaXOiQBDNtGJAUUaORMUDRQHFRI3mzm72//+qpYZhist1RKitVPm+WGrXq+7pN697bm6uuCJCrVYunyTLUol09VsU4LZeFp/YQgQtsRS69j1iuG9fztfsohi6zQvp+j2UQq9/iVbuOiiDzl1hBUkDwtBYTse6IOjj6bJBfhgUU1D9IaQbDYFhOAopHwooSJRJfYoOCegKOQVZLCRlhBQBUhCU8J/zZN6kUlYgB5Sxxa+gdqSVmZBHKMxou3t8Mq89NihfYw65mLOARw4F9QdMcSM4ghELGfTPkHL3fbE4bA+fi/fNs4njhMMur8wlOXYl/ljW1vLWznb99PLkLD522M2mGChIOqkVii/b3BsYG3vT/nBf15538E1KOE0EHlNQZHsRxuDGyjRdxwvynJAv42RkrlHGbS/EMN0L03deLEKpp2OzRpm0PYKMCCeq4QeHGuQtZIIzRvkPwlWcdOdvnU+Dg/BUyapKP8FeW9av0yXnNgUwaFG5E8ZtvHpvHE3JyKYzBdhQPtWIV47dNy7ZpIW9NOygwlV4RzRGt9Iw/OYTdurqdeYxpugMg+K1/fycCRMzB+KGz0BStG1W8CZyRB5zSNhXmCL4lEkzQd1puw2wBLns67jBYgzfGGvMYFGvfeEI0FYwMYuMgLwhRZtiGMWGFBujaJYeo2G9svj/B335q0gFy1L561wFC2cFK3H5S3sFz4ryHz4VPM2u+NH4C4s2LLeHO8TWAAAAAElFTkSuQmCC", "ru": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAAA1BAMAAAAkBnF3AAAAD1BMVEXVKx4AOab///+OMEuqveHhfiP9AAAAKUlEQVRIx2NUYiAOMDGMKhxVOHgUshCbcBkFR8NxVOFwTuGjYBQMSQAASsMAwmh8IyAAAAAASUVORK5CYII=", "tr": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAAA1CAMAAADh9px2AAAASFBMVEXjChfoLDf3trrlFCH1oabpN0L+8fH////mHyvsUVr85ebrSlTwcXjxho32q6/72tztXGXzlZv4wcTykJX++PnqRE7weoH6z9HJeFUyAAAA7ElEQVRYw+2W2RKDIAxFAZFFFhG3///TjmBb21JHIY/cF2dk5pjchESEqqqqqq5LuIUSaxQQThK+ayJtOa6x/CiCC3m4jyBmFyUQVrQrS1x0kUfFK+JRlvBifP2Hda3IB0b/ui9Ck81rY76p0uIsKg28IdlLNAfIAjBpmeRue9wruQw8/+eMYUmZvgU0AWhOPkZyLNRJB1mq/Neaxv28V3u3c32zJgN0hMuJh3OOhzN0lcH7EP6mgN9lNAJPG9SsgbiCzcPnhJ3evVM2sQ87xRsZd4orXXsGduttaQ8T5F4OSG29h/tzqKqqqnoAliYK+q/+x14AAAAASUVORK5CYII=", "it": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAAA1BAMAAAAkBnF3AAAAD1BMVEXOKzcAkkb///9VtoPecHj7ZEZ0AAAAJklEQVRIx2MQRAZGSkhAhQEFjCocVTiqcFThqMJRhaMKRxVSQSEA6aGUCJuKIGMAAAAASUVORK5CYII=", "hi": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAAA1CAMAAADh9px2AAAAP1BMVEX///8Eajj/aCBDj2r/jljo6PUOCpDa2u60s92IhslfXLbQz+rEw+RubL2mpdf39/w7OaZ/fcQkIZpST7CVk8+BV7XQAAAA3klEQVRYw+3UyW0EMQxE0bbHxZ3a84/Vh05gAOmoH8ADoYXP7+GeC17wghe84Av+He75JpQ+Zy94DhWDmlmjEWc8pc5ABXfSE15pUhGMAKSVfQ+kzEUkQhxK++fYJ1iKZq4Sjtm3wRYVmlN1pqLG3PUqMcvKJMpcwkz7TwYuSyeR6RLH8O0JnWVljpG5hJ3q7ohDKnSaqpmiyti+FGtwKWqmJZybbYNOnb2ESIijkx/4KcMrgjkAp3Li7xl1BgDuZGe2A7d32zQ+tb8eXmbrS+5zuOfncBe84AUveMG3f5ZgHCG26UDJAAAAAElFTkSuQmCC", "ur": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAAA1CAMAAADh9px2AAAARVBMVEUAQRwFRCB8nYolXD0bVTNchW7a493////5+vlojnjq7+zK2NA2aUuGpZMTTyxHdlu6zMGdtqfz9vSswbUOSyiovrGOqpqBxLXDAAABO0lEQVRYw+2WSZKDMAxFbTw8D8wE7n/UXkC6GuJUiPGu0VJ2PSRZSF+QMHHFbuANvIHiURSovS4ZoRrio2DK0mDbkjWscGpXTHkNOEC1c7T9JaABewjJDUKaKhNYOzCHmlpicDoPKC1weJE6cKzCeaAB7P7JIwB1JjAC0z4+P1sg5KWsAJrXPopLTLXmZ2BFqlweJYTMAs5JYLdk92GfTFk9coHSAszl5qF0AKHggA0AqHLAtYmbcsAegLEtBmxW51QMWG9enwbI7/9lu3pdfWoPngD6zT0miNrkzkPgZcoKYXqZNbHH50m/G1hqSpTh7E552tT9fmZIhHx26zV/Tl0cqmboxzfdfnIve/d6zfkrUqQbj7dCd03b6GUXpFvaAuprDltw03sh9qXg1J33nS6qYOUt2m/gPwT+AAB0KIxuwuzlAAAAAElFTkSuQmCC", "zh": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAAA1CAMAAADh9px2AAAANlBMVEXuHCX//wDwLyHyVBvuIiP5qw3xPx71dRX+5wP3jRL4mRD/9gHzXxnySxz7wQn6tgv7ygj80QdOKUmjAAAAwElEQVQYGe3BSXLDMAwEwBkQBFct+f9nbSVOpORIwYdUsRv/msKTmBS42lvEbYZTZKuKe2TFDytrwl2JgpME3LUy4TcxKIYpueKPHAsGaDgUsoXDghepjQtG9MbTh+FFLcaqGCE7v1VcFMUYReGnHHClGLfxkOBFGw8RXjqZK9kUV0EwKnJTWGbHSUKsQTBEc8KTxoiLQhaMMcOXjgvL2eBpEQlws8CTpFThKnLvcCSZ2wJHoj3BmWCapmmapumtHrOgA8RDdxj4AAAAAElFTkSuQmCC", "ja": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAAA1CAMAAADh9px2AAAAOVBMVEW8AC3ILFHUW3jbdY3DG0PghpvmoLH////kl6n55ur22uC/Czb+/Pzxy9TKNlntu8fPSWnrsb7MP2AZmjhmAAAA40lEQVRYw+3Wyw6EIAwF0PK0vETn/z92Nm6M0rGFZBZy1+SEQCgXlsGBCU7wtWDcvXN+j2PA4BQcUS50g1HDKTr2gR4uwR7QwU2cHNRwGyMFPTSCMrBAM0UCZtsGbRaAHoh4AbhS4MoHI5AJbNDRILLBjQY1G1xp8MMGLQ1aLpjhR/K/d7goGlSjb3ljg4YGHRssNBj5b1mJjpAAUfTyqHlIbHHNoomdWl4qg/8UL/31zOBfr3Ex2NMc6uUcU+3rNsGcyGR+1aUH7Qv1MXmsxv72daAVsYZHS5822DxL+wRfDX4B50xfz1QVWiYAAAAASUVORK5CYII=", "ko": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAAA1CAMAAADh9px2AAAA3lBMVEX///8AR6DNLjoAAADt7e0UFBQODg7p6em3t7fz8vP5+PhXV1egoKBOTk6np6caGhqamppCQkKRkZG8vLzj4+M7OzsJCQm0MEYRRJfAMUNcXFxkZGTHx8evr69xcXGzs7O6y+TRPUjonqRyOWgRU6bV1dVJSUk1NTVtlsnihY2lvt79/P0cRJL0zdDvub4sLCxfX19Gerrca3SQrtZfO3DV4O/XWGGCpNA3QITUcX1cicL21tlUhL/ki5KlMk6/v7+9r8UhX6xxb5+TNVf55edCPn8nTpi2cYnVo7HMzMwEGb/sAAACqUlEQVRYw+2XaXOiQBCGgR5uDUQELxCjxgtjvHJnk72P//+HdoaIjgrMSKVqa6vSVX4Q22d46aH7HUH4iP8imhW+vIrJl3cG4PDkaQBnPHmqDGXDZSId1yiDrHIAcRpqg4dQXhJSPWgjvDSbVwIIfICKppSyk2xFqwD4WHSJxasqYOoWuLoM59lZ51jFECyjeX3JApLUFnjVJijV/GWrAC2dWWkbQHOIYIYY8mCw6FeHUemqB3MiGD/uAXX5qjteLsfdmbFXOsEFSzdBUXMFWzoRXKbS9PGFtImL7hapDn2El28ha2/pY8EOFmufUUK6W1yMnO1UK1qSnwm8vG6R6qq7/aUvpYMYR5ufBmAhomg+zKu0PsfVpQTfSkfxQFfaI5XOf0HlEhYcbL59klKiu3vnA1vWWBsRGTIke+tJSo0rqtKI42X23STrVzrwNqm065/UFqNOQ8q/xVPjawZPGhcE/jwEfev1XuLdWIx3I9ZoWmNdF3H8IBe/FwJ2xDXFq03Ft6jXij7EiSi+HPMwsSHNigLriehaXdxFryDwhtxNj2ydRo/miVPpqVhV+vHf79f34kE0omLARzEjHgruw0kW8PdpHH+4eZejL+m86aZvo+EfDhzdbTrpwM+ndJsg7ofJABil8e6oyVdi9UMdz2OV8izPx7znpHnhjo0/zbyOjWcKHqAmNUSjo3t8jChLYIKsz3PcA5liWHAYUFNv0qdx/RU19cIQ54V5Uy+ey3jlvfFtrLbI/kin5zK2BOX8uUwm2byqtNV9o2Z0VqPFYnHX2Td9gtpWVIZzIJULUSDbAYe3sa0QOUwXSwRzui+Px32R1CafPyRWicMfEjFvhi7fwYbEzIUcDvZEjz3gOQUQU+wyHUZ8ClB4TgHvfk4RBPOdT1If8a/jL1S9MUKKtUGPAAAAAElFTkSuQmCC", "id": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAAA1AgMAAACrRoTXAAAACVBMVEX/AAD/////f3/sDLJDAAAAG0lEQVQ4y2NgGAWjAC9YhQUwhGIBo4KjgnAAAA8AufGM9Lq4AAAAAElFTkSuQmCC"};
   const I18N = {
-    fa:{loading:'در حال بررسی لینک…',checking:'در حال بررسی…',choose:'کیفیت را انتخاب کن و دکمه دانلود را بزن:',playlist:'ویدئو در این پلی‌لیست پیدا شد؛ یکی را انتخاب کن:',timeout:'بررسی لینک طول کشید و تمام نشد؛ دوباره تلاش کن یا لینک مستقیم ویدئو را بده.',download:'دانلود',preparing:'در حال آماده‌سازی روی سرور…',save:'ذخیره فایل',downloaded:'دریافت شده',downloading:'در حال دانلود روی سرور…',ready:'آماده شد، دانلود شروع می‌شود ✅',audioOnly:'فقط صدا',best:'بهترین کیفیت',noUrl:'اول لینک را وارد کن',failed:'خطا: ',madeBy:'ساخته‌شده توسط',dir:'rtl',channel:'کانال تلگرام',project:'پروژه در گیت‌هاب',getapp:'دانلود اپ ⬇',badge:'✦ دانلود ویدئو از بیش از ۱۰۰۰ سایت',title1:'دانلودر',title2:'ویدئو و صدا',sub:'لینک را بچسبان و روان‌ترین دانلودر وب را تجربه کن؛ بدون واترمارک، با بهترین کیفیت.',paste:'چسباندن',check:'بررسی ←',secTitle:'دانلودر ویدئو',secSub:'ساده‌ترین راه برای دانلود ویدئوهای مورد علاقه‌ات.',f1t:'سریع و روان',f1d:'بدون نصب برنامه و بدون ثبت‌نام؛ لینک را بچسبان و دانلود کن.',f2t:'بهترین کیفیت',f2d:'از 144p تا 4K، هر کیفیتی که ویدئو داشته باشد در اختیارت است.',f3t:'فقط صدا',f3d:'استخراج MP3 با کیفیت بالا از هر ویدئویی.'},
-    en:{loading:'Fetching link…',checking:'Checking…',choose:'Pick a quality, then press Download:',playlist:'videos found in this playlist; pick one:',timeout:'Fetching took too long; try again or paste a direct video link.',download:'Download',preparing:'Preparing on server…',save:'Save file',downloaded:'downloaded',downloading:'Downloading on server…',ready:'Ready, your download is starting ✅',audioOnly:'Audio only',best:'Best quality',noUrl:'Paste a link first',failed:'Error: ',madeBy:'Made by',dir:'ltr',channel:'Telegram Channel',project:'GitHub Project',getapp:'Get App ⬇',badge:'✦ Download from 1000+ sites',title1:'Video & Audio',title2:'Downloader',sub:'Paste your link and experience the smoothest downloader on the web — no watermark, best quality.',paste:'Paste',check:'Fetch →',secTitle:'Video Downloader',secSub:'The easiest way to download your favorite videos.',f1t:'Fast & Smooth',f1d:'No install, no sign-up. Paste the link and download.',f2t:'Best Quality',f2d:'From 144p to 4K, every quality the video offers.',f3t:'Audio Only',f3d:'High-quality MP3 extraction from any video.'},
+    fa:{loading:'در حال بررسی لینک…',checking:'در حال بررسی…',choose:'کیفیت را انتخاب کن و دکمه دانلود را بزن:',playlist:'ویدئو در این پلی‌لیست پیدا شد؛ هرکدام را خواستی انتخاب کن:',selectAll:'انتخاب همه',deselectAll:'لغو انتخاب همه',modeVideo:'🎬 ویدئو (بهترین کیفیت)',modeAudio:'🎵 فقط صدا MP3',dlSelected:'⬇ دانلود انتخاب‌شده‌ها',selected:'انتخاب شده',waiting:'در صف…',plDone:'آماده شد ✅',plFailed:'خطا ❌',pickFirst:'اول حداقل یک ویدئو را انتخاب کن',timeout:'بررسی لینک طول کشید و تمام نشد؛ دوباره تلاش کن یا لینک مستقیم ویدئو را بده.',download:'دانلود',preparing:'در حال آماده‌سازی روی سرور…',save:'ذخیره فایل',downloaded:'دریافت شده',downloading:'در حال دانلود روی سرور…',ready:'آماده شد، دانلود شروع می‌شود ✅',audioOnly:'فقط صدا',best:'بهترین کیفیت',noUrl:'اول لینک را وارد کن',failed:'خطا: ',madeBy:'ساخته‌شده توسط',dir:'rtl',channel:'کانال تلگرام',project:'پروژه در گیت‌هاب',getapp:'دانلود اپ ⬇',badge:'✦ دانلود ویدئو از بیش از ۱۰۰۰ سایت',title1:'دانلودر',title2:'ویدئو و صدا',sub:'لینک را بچسبان و روان‌ترین دانلودر وب را تجربه کن؛ بدون واترمارک، با بهترین کیفیت.',paste:'چسباندن',check:'بررسی ←',secTitle:'دانلودر ویدئو',secSub:'ساده‌ترین راه برای دانلود ویدئوهای مورد علاقه‌ات.',f1t:'سریع و روان',f1d:'بدون نصب برنامه و بدون ثبت‌نام؛ لینک را بچسبان و دانلود کن.',f2t:'بهترین کیفیت',f2d:'از 144p تا 4K، هر کیفیتی که ویدئو داشته باشد در اختیارت است.',f3t:'فقط صدا',f3d:'استخراج MP3 با کیفیت بالا از هر ویدئویی.'},
+    en:{loading:'Fetching link…',checking:'Checking…',choose:'Pick a quality, then press Download:',playlist:'videos found in this playlist; select the ones you want:',selectAll:'Select all',deselectAll:'Deselect all',modeVideo:'🎬 Video (best quality)',modeAudio:'🎵 Audio only MP3',dlSelected:'⬇ Download selected',selected:'selected',waiting:'Queued…',plDone:'Ready ✅',plFailed:'Failed ❌',pickFirst:'Select at least one video first',timeout:'Fetching took too long; try again or paste a direct video link.',download:'Download',preparing:'Preparing on server…',save:'Save file',downloaded:'downloaded',downloading:'Downloading on server…',ready:'Ready, your download is starting ✅',audioOnly:'Audio only',best:'Best quality',noUrl:'Paste a link first',failed:'Error: ',madeBy:'Made by',dir:'ltr',channel:'Telegram Channel',project:'GitHub Project',getapp:'Get App ⬇',badge:'✦ Download from 1000+ sites',title1:'Video & Audio',title2:'Downloader',sub:'Paste your link and experience the smoothest downloader on the web — no watermark, best quality.',paste:'Paste',check:'Fetch →',secTitle:'Video Downloader',secSub:'The easiest way to download your favorite videos.',f1t:'Fast & Smooth',f1d:'No install, no sign-up. Paste the link and download.',f2t:'Best Quality',f2d:'From 144p to 4K, every quality the video offers.',f3t:'Audio Only',f3d:'High-quality MP3 extraction from any video.'},
     ar:{madeBy:'صنع بواسطة',dir:'rtl',channel:'قناة تيليغرام',project:'المشروع على GitHub',getapp:'حمّل التطبيق ⬇',badge:'✦ حمّل من أكثر من 1000 موقع',title1:'منزّل',title2:'الفيديو والصوت',sub:'الصق الرابط وجرّب أسرع منزّل على الويب — بدون علامة مائية وبأفضل جودة.',paste:'لصق',check:'فحص ←',secTitle:'منزّل الفيديو',secSub:'أسهل طريقة لتنزيل فيديوهاتك المفضلة.',f1t:'سريع وسلس',f1d:'بدون تثبيت أو تسجيل. الصق الرابط وحمّل.',f2t:'أفضل جودة',f2d:'من 144p إلى 4K، كل الجودات المتاحة.',f3t:'الصوت فقط',f3d:'استخراج MP3 عالي الجودة من أي فيديو.'},
     es:{madeBy:'Creado por',dir:'ltr',channel:'Canal de Telegram',project:'Proyecto en GitHub',getapp:'Descargar app ⬇',badge:'✦ Descarga de más de 1000 sitios',title1:'Descargador de',title2:'Video y Audio',sub:'Pega tu enlace y prueba el descargador más fluido de la web, sin marca de agua y en la mejor calidad.',paste:'Pegar',check:'Buscar →',secTitle:'Descargador de Video',secSub:'La forma más fácil de descargar tus videos favoritos.',f1t:'Rápido y fluido',f1d:'Sin instalar ni registrarte. Pega el enlace y descarga.',f2t:'Mejor calidad',f2d:'De 144p a 4K, todas las calidades disponibles.',f3t:'Solo audio',f3d:'Extracción MP3 de alta calidad de cualquier video.'},
     fr:{madeBy:'Créé par',dir:'ltr',channel:'Chaîne Telegram',project:'Projet GitHub',getapp:'Télécharger l’app ⬇',badge:'✦ Téléchargez depuis plus de 1000 sites',title1:'Téléchargeur',title2:'Vidéo et Audio',sub:'Collez votre lien et découvrez le téléchargeur le plus fluide du web, sans filigrane et en meilleure qualité.',paste:'Coller',check:'Analyser →',secTitle:'Téléchargeur Vidéo',secSub:'Le moyen le plus simple de télécharger vos vidéos préférées.',f1t:'Rapide et fluide',f1d:'Sans installation ni inscription. Collez le lien et téléchargez.',f2t:'Meilleure qualité',f2d:'De 144p à 4K, toutes les qualités disponibles.',f3t:'Audio uniquement',f3d:'Extraction MP3 haute qualité depuis toute vidéo.'},
@@ -257,10 +285,21 @@
         const pr=await fetch('/api/playlist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})});
         const pd=await pr.json();
         if(!pr.ok||pd.error) throw new Error(pd.error||pr.status);
-        const urls=pd.urls||[];
-        document.getElementById('plTitle').textContent=urls.length+' '+t('playlist');
-        document.getElementById('plList').innerHTML=urls.map((u,i)=>
-          `<button class="plitem" onclick="pickFromPlaylist('${u}')"><span class="plnum">${i+1}</span><span class="plurl" dir="ltr">${u}</span><span class="plgo">⬇</span></button>`).join('');
+        plEntries=(pd.entries&&pd.entries.length)?pd.entries:(pd.urls||[]).map(u=>({url:u,title:u}));
+        plSelected=new Set();
+        document.getElementById('plTitle').textContent=plEntries.length+' '+t('playlist');
+        document.getElementById('plList').innerHTML=plEntries.map((e,i)=>`
+          <div class="plitem" id="plitem-${i}">
+            <input type="checkbox" class="plcheck" id="plcheck-${i}" onchange="togglePlaylistItem(${i},this.checked)">
+            ${e.thumbnail?`<img class="plthumb" src="${e.thumbnail}" alt="" loading="lazy" onerror="this.style.display='none'">`:''}
+            <div class="plmeta">
+              <div class="plname">${escapeHtml(e.title||e.url)}</div>
+              <div class="plsub">${e.duration?fmtDuration(e.duration):''}${e.uploader?' • '+escapeHtml(e.uploader):''}</div>
+              <div class="plstate" id="plstate-${i}"></div>
+            </div>
+            <span class="plnum">${i+1}</span>
+          </div>`).join('');
+        updatePlaylistBar();
         document.getElementById('playlist').style.display='block';
         document.getElementById('status').style.display='none';
         document.getElementById('playlist').scrollIntoView({behavior:'smooth',block:'start'});
@@ -337,6 +376,60 @@
       b.disabled=false; b.textContent='⬇ '+t('download')+' '+selected.label;
       showStatus(t('failed')+e.message,true);
     }
+  }
+  let plEntries=[], plSelected=new Set(), plMode='video', plBusy=false;
+  function escapeHtml(x){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+  function fmtDuration(sec){sec=Math.round(sec);const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s2=sec%60;
+    return '⏱ '+(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s2).padStart(2,'0');}
+  function updatePlaylistBar(){
+    document.getElementById('plAll').textContent=(plSelected.size===plEntries.length&&plEntries.length)?t('deselectAll'):t('selectAll');
+    document.getElementById('plMode').textContent=plMode==='video'?t('modeVideo'):t('modeAudio');
+    const btn=document.getElementById('plDownload');
+    btn.textContent=t('dlSelected')+(plSelected.size?' ('+plSelected.size+' '+t('selected')+')':'');
+    btn.disabled=plBusy;
+  }
+  function togglePlaylistItem(i,on){
+    on?plSelected.add(i):plSelected.delete(i);
+    document.getElementById('plitem-'+i).classList.toggle('selected',on);
+    updatePlaylistBar();
+  }
+  function toggleAllPlaylist(){
+    const all=plSelected.size!==plEntries.length;
+    plSelected=all?new Set(plEntries.map((_,i)=>i)):new Set();
+    plEntries.forEach((_,i)=>{document.getElementById('plcheck-'+i).checked=all;
+      document.getElementById('plitem-'+i).classList.toggle('selected',all);});
+    updatePlaylistBar();
+  }
+  function togglePlaylistMode(){ plMode=plMode==='video'?'audio':'video'; updatePlaylistBar(); }
+  async function downloadSelected(){
+    if(plBusy) return;
+    if(!plSelected.size){ showStatus(t('pickFirst'),true); return; }
+    plBusy=true; updatePlaylistBar();
+    const picks=[...plSelected].sort((a,b)=>a-b);
+    picks.forEach(i=>document.getElementById('plstate-'+i).textContent=t('waiting'));
+    for(const i of picks){
+      const e=plEntries[i], st=document.getElementById('plstate-'+i);
+      try{
+        st.textContent=t('preparing');
+        const r=await fetch('/api/download',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({url:e.url,format:plMode,format_id:null,title:e.title||''})});
+        const d=await r.json();
+        if(!r.ok||d.error) throw new Error(d.error||r.status);
+        await new Promise((resolve,reject)=>{
+          const started=Date.now();
+          const timer=setInterval(async()=>{
+            try{
+              const sr=await fetch('/api/status/'+d.job_id); const sd=await sr.json();
+              if(sd.status==='done'){ clearInterval(timer);
+                st.innerHTML=t('plDone')+' <a class="plsave" href="/api/file/'+d.job_id+'">'+t('save')+'</a>'; resolve(); }
+              else if(sd.status==='error'){ clearInterval(timer); reject(new Error(sd.error||'error')); }
+              else st.textContent=t('downloading')+' '+(sd.downloaded_bytes?(sd.downloaded_bytes/1048576).toFixed(1)+' MB • ':'')+Math.round((Date.now()-started)/1000)+'s';
+            }catch(err){ clearInterval(timer); reject(err); }
+          },2000);
+        });
+      }catch(err){ st.textContent=t('plFailed')+' '+err.message; }
+    }
+    plBusy=false; updatePlaylistBar();
   }
   function pickFromPlaylist(u){ document.getElementById('url').value=u; check(); }
   async function pasteLink(){ try{ document.getElementById('url').value=await navigator.clipboard.readText(); }catch(e){} }
