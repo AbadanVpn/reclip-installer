@@ -21,6 +21,12 @@
   .pfill.done{width:100%!important;animation:none;background:linear-gradient(90deg,#6366f1,#a855f7,#ec4899)}
   @keyframes slide{from{margin-inline-start:0}to{margin-inline-start:65%}}
   .pmeta{display:flex;justify-content:space-between;margin-top:9px;color:rgba(255,255,255,.8);font-size:13.5px}
+
+  .plitem{display:flex;align-items:center;gap:14px;width:100%;padding:13px 18px;border-radius:16px;background:#17172e;border:1px solid rgba(255,255,255,.18);color:#fff;opacity:1;font-family:inherit;cursor:pointer;text-align:start;transition:.15s}
+  .plitem:hover{background:rgba(255,255,255,.13)}
+  .plnum{flex:none;width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(135deg,#6366f1,#a855f7);font-weight:900;font-size:15px}
+  .plurl{flex:1;min-width:0;font-size:13.5px;color:rgba(255,255,255,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .plgo{flex:none;font-size:18px;color:#c7d2fe}
 </style>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; font-family:'Vazirmatn',system-ui,sans-serif; }
@@ -155,9 +161,9 @@
   </div>
 </div>
 
-<div id="playlist" style="display:none;max-width:680px;margin:26px auto 0;text-align:start">
+<div id="playlist" style="display:none;position:relative;z-index:2;max-width:680px;margin:26px auto 0;text-align:start">
     <p id="plTitle" style="font-weight:800;font-size:17px;margin-bottom:14px"></p>
-    <div id="plList" style="display:grid;gap:10px;max-height:420px;overflow:auto;padding-inline-end:4px"></div>
+    <div id="plList" style="display:grid;gap:10px;grid-auto-rows:min-content;align-content:start;max-height:430px;overflow:auto;padding-inline-end:4px"></div>
   </div>
 
 <div class="section">
@@ -254,10 +260,10 @@
         const urls=pd.urls||[];
         document.getElementById('plTitle').textContent=urls.length+' '+t('playlist');
         document.getElementById('plList').innerHTML=urls.map((u,i)=>
-          `<button class="q glass" style="text-align:start;font-family:inherit;color:#fff" onclick="pickFromPlaylist('${u}')"><b>${i+1}.</b> <span dir="ltr" style="font-size:13px;word-break:break-all">${u}</span></button>`).join('');
+          `<button class="plitem" onclick="pickFromPlaylist('${u}')"><span class="plnum">${i+1}</span><span class="plurl" dir="ltr">${u}</span><span class="plgo">⬇</span></button>`).join('');
         document.getElementById('playlist').style.display='block';
         document.getElementById('status').style.display='none';
-        document.getElementById('playlist').scrollIntoView({behavior:'smooth',block:'center'});
+        document.getElementById('playlist').scrollIntoView({behavior:'smooth',block:'start'});
         return;
       }
       const r=await fetch('/api/info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})});
