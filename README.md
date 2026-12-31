@@ -2,10 +2,9 @@
 
 **فارسی** | [English](README.en.md)
 
-![رابط کاربری ReClip](assets/banner-fa.png?v=e96d879)
+https://github.com/user-attachments/assets/0afe3892-e2b0-4560-a6f6-f7d923bb8225
 
 نصب، به‌روزرسانی و حذف **ReClip** روی سرور Ubuntu/Debian با Docker و Nginx، با یک دستور.
-
 این Installer پروژه اصلی [averygan/reclip](https://github.com/averygan/reclip) را دریافت می‌کند و نسخه Production آن را راه‌اندازی می‌کند؛ فایل‌های پروژه اصلی دست‌نخورده می‌مانند تا آپدیت همیشه ممکن باشد.
 
 ---
